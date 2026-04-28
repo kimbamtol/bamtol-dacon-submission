@@ -9,9 +9,8 @@
  */
 
 import "server-only";
-import { fetchOhlcvByCode, type OhlcvRow } from "@/lib/data/db";
-import { getOhlcvAll } from "@/lib/data/snapshot";
 import { UNIVERSE } from "@/lib/routing/universe";
+import { getUniverseDailyOhlcv } from "./universe-ohlcv";
 
 const MIN_PAIR_BARS = 120;
 const TTL_MS = 24 * 60 * 60 * 1000;
@@ -89,34 +88,6 @@ function pearson(xs: number[], ys: number[]): number | null {
 let cached: { value: CorrelationMatrix; at: number } | null = null;
 let pending: Promise<CorrelationMatrix> | null = null;
 
-/** DB에서 50종목 1Y 일봉 병렬 fetch. 실패 종목은 빈 배열. */
-async function fetchAllUniverse1YBars(): Promise<Map<string, { date: string; close: number }[]>> {
-  const since = new Date();
-  since.setUTCDate(since.getUTCDate() - 380); // 1Y + α (휴장일 여유)
-  const out = new Map<string, { date: string; close: number }[]>();
-  const codes = UNIVERSE.map((u) => u.code);
-  const results = await Promise.all(
-    codes.map(async (c) => {
-      try {
-        const rows = await fetchOhlcvByCode(c, "1D", { from: since, limit: 400 });
-        return { code: c, rows };
-      } catch {
-        return { code: c, rows: [] as OhlcvRow[] };
-      }
-    }),
-  );
-  for (const { code, rows } of results) {
-    out.set(
-      code,
-      rows.map((r) => ({
-        date: r.timestamp.toISOString().slice(0, 10),
-        close: r.close,
-      })),
-    );
-  }
-  return out;
-}
-
 export async function getCorrelationMatrix(force = false): Promise<CorrelationMatrix> {
   if (!force && cached && Date.now() - cached.at < TTL_MS) return cached.value;
   if (pending) return pending;
@@ -144,24 +115,12 @@ async function computeCorrelationMatrix(): Promise<CorrelationMatrix> {
     market: u.market,
   }));
 
-  // 1Y 일봉 fetch — DB 우선, 실패/누락 시 snapshot 합성으로 폴백 (개별 종목 단위).
-  let bars: Map<string, { date: string; close: number }[]>;
-  try {
-    bars = await fetchAllUniverse1YBars();
-  } catch {
-    bars = new Map();
-  }
-  const synthetic = getOhlcvAll("1Y");
+  // 공통 데이터 레이어 — universe-ohlcv 모듈 캐시 사용.
+  const ohlcv = await getUniverseDailyOhlcv();
 
   // 종목별 returns + date 시리즈.
   const series = codes.map((c) => {
-    let b = bars.get(c.code);
-    if (!b || b.length < 60) {
-      const syn = synthetic.get(c.code);
-      if (syn && syn.length >= 60) {
-        b = syn.map((x) => ({ date: x.date, close: x.close }));
-      }
-    }
+    const b = ohlcv.byCode.get(c.code);
     if (!b || b.length < 2) return null;
     const closes = b.map((x) => x.close);
     const dates = b.map((x) => x.date);

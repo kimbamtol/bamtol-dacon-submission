@@ -20,6 +20,8 @@ import { getOhlcvSlice } from "@/lib/data/snapshot";
 import { MarketChatPanel } from "./chat-panel";
 import { CorrelationHeatmap } from "./correlation-heatmap";
 import { getCorrelationMatrix } from "@/lib/market/correlation";
+import { AnomaliesCard } from "./anomalies-card";
+import { getAnomalies } from "@/lib/market/anomalies";
 
 export const dynamic = "force-dynamic";
 
@@ -107,9 +109,10 @@ type PageProps = {
 export default async function MarketPage({ searchParams }: PageProps) {
   const sp = await searchParams;
   const hotCode = sp.hot && /^\d{6}$/.test(sp.hot) ? sp.hot : undefined;
-  const [hot, correlation] = await Promise.all([
+  const [hot, correlation, anomalies] = await Promise.all([
     loadHotStock(hotCode),
     getCorrelationMatrix().catch(() => null),
+    getAnomalies().catch(() => null),
   ]);
 
   return (
@@ -121,6 +124,20 @@ export default async function MarketPage({ searchParams }: PageProps) {
         <section className="grid-body">
           <div className="col-left">{WIDGET_REGISTRY.W1.render()}</div>
           <div className="col-right">{WIDGET_REGISTRY.W2.render()}</div>
+        </section>
+
+        <section className="card anomaly-card">
+          <div className="card-header">
+            <div className="card-title">
+              <span className="widget-id">ALR</span>오늘의 시장 이상징후
+            </div>
+            <div className="card-meta dim">
+              <span>4 룰 자동 탐지</span>
+              <span>·</span>
+              <span>1시간 캐시 · 종목 클릭 → 종목 페이지</span>
+            </div>
+          </div>
+          <AnomaliesCard initial={anomalies} />
         </section>
 
         <section className="card heatmap-card">

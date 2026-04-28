@@ -15,6 +15,7 @@
 
 import { stripChatBody as stripActionMarker } from "@/lib/actions/_marker";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import {
   ChatResizeBar,
   ChatResizeBarBottom,
@@ -67,6 +68,15 @@ type Props = {
   onAction: (action: ChatAction) => void;
 };
 
+// 알럿 카드 → 종목 페이지 진입 시 자동 채울 prompt draft.
+const ALERT_DRAFTS: Record<string, string> = {
+  rsi_oversold: "이 종목 RSI가 과매도 구간인데, 작동 원리와 진입 시 주의점 설명해줘.",
+  volume_spike: "오늘 거래량이 직전 20일 평균보다 크게 늘었어. 어떤 신호일 수 있고 어떻게 해석해야 해?",
+  drawdown_low: "이 종목이 최근 30일 신저점을 갱신했어. 추가 하락 위험 vs 반등 신호 관점에서 분석해줘.",
+  market_alpha:
+    "이 종목이 최근 1년간 시장 지수 대비 큰 괴리를 보였어. 왜 이렇게 시장과 다르게 움직였는지 가설을 짚어줘.",
+};
+
 function genId(): string {
   return Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
 }
@@ -101,6 +111,19 @@ export function ChatPanel({
   const [showAttach, setShowAttach] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
   const scrollRef = useRef<HTMLDivElement | null>(null);
+
+  // /market 알럿 카드 클릭 시 ?alert=<type>으로 진입 — prompt draft 자동 채움.
+  const sp = useSearchParams();
+  const alertDraftApplied = useRef(false);
+  useEffect(() => {
+    if (alertDraftApplied.current) return;
+    const t = sp.get("alert");
+    if (!t) return;
+    const draft = ALERT_DRAFTS[t];
+    if (!draft) return;
+    alertDraftApplied.current = true;
+    setInput(draft);
+  }, [sp]);
 
   // 새 메시지 시 자동 스크롤
   useEffect(() => {
