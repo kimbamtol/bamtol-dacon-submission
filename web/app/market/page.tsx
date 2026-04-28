@@ -18,6 +18,8 @@ import { fetchAllDailyQuotes } from "@/lib/data/db";
 import { findByCode, UNIVERSE } from "@/lib/routing/universe";
 import { getOhlcvSlice } from "@/lib/data/snapshot";
 import { MarketChatPanel } from "./chat-panel";
+import { CorrelationHeatmap } from "./correlation-heatmap";
+import { getCorrelationMatrix } from "@/lib/market/correlation";
 
 export const dynamic = "force-dynamic";
 
@@ -105,7 +107,10 @@ type PageProps = {
 export default async function MarketPage({ searchParams }: PageProps) {
   const sp = await searchParams;
   const hotCode = sp.hot && /^\d{6}$/.test(sp.hot) ? sp.hot : undefined;
-  const hot = await loadHotStock(hotCode);
+  const [hot, correlation] = await Promise.all([
+    loadHotStock(hotCode),
+    getCorrelationMatrix().catch(() => null),
+  ]);
 
   return (
     <main className="market-page market-grid">
@@ -116,6 +121,20 @@ export default async function MarketPage({ searchParams }: PageProps) {
         <section className="grid-body">
           <div className="col-left">{WIDGET_REGISTRY.W1.render()}</div>
           <div className="col-right">{WIDGET_REGISTRY.W2.render()}</div>
+        </section>
+
+        <section className="card heatmap-card">
+          <div className="card-header">
+            <div className="card-title">
+              <span className="widget-id">COR</span>50종목 상관관계 히트맵
+            </div>
+            <div className="card-meta dim">
+              <span>1Y 일수익률 Pearson</span>
+              <span>·</span>
+              <span>섹터순 정렬 · 셀 클릭 → 종목 페이지</span>
+            </div>
+          </div>
+          <CorrelationHeatmap initial={correlation} />
         </section>
       </div>
       <aside className="market-chat-area">
