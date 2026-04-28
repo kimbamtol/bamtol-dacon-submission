@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>전략 비교 — 밤톨.주식</title>
+<link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css" rel="stylesheet" />
+<link href="https://rsms.me/inter/inter.css" rel="stylesheet" />
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<link href="_shared.css" rel="stylesheet" />
+<style>
+  .strat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: start; }
+
+  /* W5 radar */
+  .radar-legend { display: flex; flex-direction: column; gap: 4px; padding: 8px 0; }
+  .radar-legend .item { display: flex; align-items: center; gap: 8px; font-size: 12px; }
+  .radar-legend .swatch { width: 10px; height: 10px; border-radius: 2px; }
+  .radar-legend .name { flex: 1; font-weight: 510; }
+  .radar-legend .meta { font-family: var(--font-mono); font-size: 10px; color: var(--text-tertiary); }
+
+  /* 백테스트 표 */
+  .bt-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  .bt-table th, .bt-table td { padding: 8px; text-align: left; border-bottom: 1px solid var(--border-subtle); }
+  .bt-table th { font-size: 10px; font-family: var(--font-mono); color: var(--text-tertiary); text-transform: uppercase; }
+  .bt-table td.num { font-family: var(--font-mono); text-align: right; }
+  .bt-name { font-weight: 510; }
+
+  /* 전략 → 종목 매핑 */
+  .strat-tickers {
+    display: flex; flex-wrap: wrap; gap: 4px;
+  }
+  .strat-tickers .chip { font-size: 10px; }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="logo"><span class="logo-mark"></span><span class="logo-text">밤톨.주식</span></div>
+    <div class="nav-section">
+      <div class="section-label">탐색</div>
+      <a class="nav-item" href="explore.html">📈 종목 탐색</a>
+      <a class="nav-item" href="market.html">🌐 시장 개요</a>
+      <a class="nav-item active" href="strategies.html">📊 전략 비교</a>
+      <a class="nav-item" href="findings.html">🔍 발견 로그</a>
+    </div>
+    <div class="nav-section">
+      <div class="section-label">개인화</div>
+      <a class="nav-item" href="watchlist.html">⭐ 워치리스트 <span class="badge">3</span></a>
+      <a class="nav-item" href="my.html">🏠 나만의 대시보드</a>
+    </div>
+    <div class="sidebar-footer">
+      <div class="footer-row"><span class="status-dot"></span> Ollama up · Gemma 4</div>
+      <div class="footer-row">2026-04-26 스냅샷</div>
+    </div>
+  </aside>
+  <div class="main">
+    <header class="app-header">
+      <div class="search-wrap">
+        <span class="search-icon">🔍</span>
+        <input class="search-bar" type="text" placeholder="종목명 또는 코드 검색" />
+      </div>
+      <div class="header-meta">
+        <span class="pill">universe 50</span>
+        <span>2026-04-26 · KRW</span>
+      </div>
+    </header>
+    <main class="page">
+      <div class="mockup-banner">
+        <span>📐 mockup — /strategies 전략 비교 (W5 5축 + 백테스트)</span>
+        <a href="index.html">← 인덱스</a>
+      </div>
+      <div style="padding: 8px 0 4px;">
+        <h1 style="font-size: 20px; font-weight: 600; letter-spacing: -0.02em; margin-bottom: 4px;">전략 비교</h1>
+        <div style="font-size: 12px; color: var(--text-secondary);">
+          백테스트 결과 5축 비교 · 1Y · r_f=0% / 거래비용=0% 가정
+        </div>
+      </div>
+
+      <div class="strat-grid">
+        <!-- W5 레이더 -->
+        <section class="card">
+          <div class="card-header">
+            <div class="card-title"><span class="widget-id">W5</span>전략 5축 톱3</div>
+            <div class="card-meta">1Y · percentile rank</div>
+          </div>
+          <svg viewBox="0 0 280 220" style="width:100%; height:240px;">
+            <g transform="translate(140,110)">
+              <!-- 가이드 -->
+              <g stroke="rgba(15,17,23,0.07)" stroke-width="1" fill="none">
+                <polygon points="0,-72 68,-22 42,58 -42,58 -68,-22"/>
+                <polygon points="0,-54 51,-17 32,44 -32,44 -51,-17"/>
+                <polygon points="0,-36 34,-11 21,29 -21,29 -34,-11"/>
+                <polygon points="0,-18 17,-6 11,15 -11,15 -17,-6"/>
+              </g>
+              <g stroke="rgba(15,17,23,0.12)" stroke-width="1">
+                <line x1="0" y1="0" x2="0"   y2="-72"/>
+                <line x1="0" y1="0" x2="68"  y2="-22"/>
+                <line x1="0" y1="0" x2="42"  y2="58"/>
+                <line x1="0" y1="0" x2="-42" y2="58"/>
+                <line x1="0" y1="0" x2="-68" y2="-22"/>
+              </g>
+              <polygon points="0,-65 48,-15 32,44 -20,28 -42,-13" fill="#1E9E5E" fill-opacity="0.10" stroke="#1E9E5E" stroke-width="1.4"/>
+              <polygon points="0,-45 27,-9 20,27 -25,34 -34,-11" fill="#4F58B8" fill-opacity="0.10" stroke="#4F58B8" stroke-width="1.4"/>
+              <polygon points="0,-36 21,-7 25,34 -31,43 -34,-11" fill="#B8761A" fill-opacity="0.10" stroke="#B8761A" stroke-width="1.4"/>
+              <text x="0"   y="-80" text-anchor="middle" font-family="JetBrains Mono" font-size="10" fill="#5C606A">수익성</text>
+              <text x="76"  y="-20" text-anchor="start"  font-family="JetBrains Mono" font-size="10" fill="#5C606A">위험관리</text>
+              <text x="48"  y="74"  text-anchor="middle" font-family="JetBrains Mono" font-size="10" fill="#5C606A">위험조정</text>
+              <text x="-48" y="74"  text-anchor="middle" font-family="JetBrains Mono" font-size="10" fill="#5C606A">꾸준함</text>
+              <text x="-76" y="-20" text-anchor="end"    font-family="JetBrains Mono" font-size="10" fill="#5C606A">회전율</text>
+            </g>
+          </svg>
+          <div class="radar-legend">
+            <div class="item"><span class="swatch" style="background:#1E9E5E"></span><span class="name">모멘텀60D</span><span class="meta">샤프 1.42 · MDD −18%</span></div>
+            <div class="item"><span class="swatch" style="background:#4F58B8"></span><span class="name">RSI 역추세</span><span class="meta">샤프 1.08 · MDD −11%</span></div>
+            <div class="item"><span class="swatch" style="background:#B8761A"></span><span class="name">저변동성</span><span class="meta">샤프 0.94 · MDD −7%</span></div>
+          </div>
+        </section>
+
+        <!-- 백테스트 결과표 -->
+        <section class="card">
+          <div class="card-header">
+            <div class="card-title"><span class="widget-id">A8</span>백테스트 결과</div>
+            <div class="card-meta">1Y · r_f=0% · 거래비용=0%</div>
+          </div>
+          <table class="bt-table">
+            <thead>
+              <tr>
+                <th>전략</th>
+                <th style="text-align:right">샤프</th>
+                <th style="text-align:right">MDD</th>
+                <th style="text-align:right">CAGR</th>
+                <th style="text-align:right">승률</th>
+                <th style="text-align:right">회전율</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><span class="bt-name">모멘텀60D</span></td>
+                <td class="num pos">1.42</td><td class="num neg">−18.0%</td><td class="num pos">+24.5%</td><td class="num">58%</td><td class="num">2.1×</td>
+              </tr>
+              <tr>
+                <td><span class="bt-name">RSI 역추세</span></td>
+                <td class="num pos">1.08</td><td class="num neg">−11.2%</td><td class="num pos">+15.3%</td><td class="num">52%</td><td class="num">3.4×</td>
+              </tr>
+              <tr>
+                <td><span class="bt-name">저변동성</span></td>
+                <td class="num pos">0.94</td><td class="num neg">−7.1%</td><td class="num pos">+9.8%</td><td class="num">61%</td><td class="num">0.8×</td>
+              </tr>
+              <tr>
+                <td><span class="bt-name">섹터 모멘텀</span></td>
+                <td class="num pos">0.78</td><td class="num neg">−14.5%</td><td class="num pos">+11.6%</td><td class="num">54%</td><td class="num">1.6×</td>
+              </tr>
+              <tr>
+                <td><span class="bt-name">동일가중</span></td>
+                <td class="num">0.42</td><td class="num neg">−12.0%</td><td class="num pos">+7.2%</td><td class="num">50%</td><td class="num">0.2×</td>
+              </tr>
+            </tbody>
+          </table>
+        </section>
+      </div>
+
+      <!-- 전략 → 종목 매핑 -->
+      <section class="card">
+        <div class="card-header">
+          <div class="card-title">전략별 적용 가능 종목 (universe ⊃)</div>
+          <div class="card-meta">최근 시점 시그널 발생 종목</div>
+        </div>
+        <div style="display:flex; flex-direction:column; gap:12px;">
+          <div>
+            <div style="font-size:12px; font-weight:510; margin-bottom:6px;">모멘텀60D <span class="dim" style="font-family:var(--font-mono); font-size:10px;">+10% 이상 60일 누적</span></div>
+            <div class="strat-tickers">
+              <span class="chip pos">한미반도체 +28.1%</span>
+              <span class="chip pos">SK하이닉스 +18.3%</span>
+              <span class="chip pos">에코프로비엠 +22.5%</span>
+              <span class="chip pos">삼성전자 +12.1%</span>
+              <span class="chip pos">DB하이텍 +19.0%</span>
+            </div>
+          </div>
+          <div>
+            <div style="font-size:12px; font-weight:510; margin-bottom:6px;">RSI 역추세 <span class="dim" style="font-family:var(--font-mono); font-size:10px;">RSI ≤ 30 진입</span></div>
+            <div class="strat-tickers">
+              <span class="chip neg">현대건설 RSI 22</span>
+              <span class="chip neg">DGB금융 RSI 26</span>
+              <span class="chip neg">하나금융 RSI 28</span>
+            </div>
+          </div>
+          <div>
+            <div style="font-size:12px; font-weight:510; margin-bottom:6px;">저변동성 <span class="dim" style="font-family:var(--font-mono); font-size:10px;">VOL 30D ≤ 20%</span></div>
+            <div class="strat-tickers">
+              <span class="chip">KT VOL 14%</span>
+              <span class="chip">SK텔레콤 VOL 15%</span>
+              <span class="chip">CJ제일제당 VOL 17%</span>
+              <span class="chip">유한양행 VOL 18%</span>
+              <span class="chip">신세계 VOL 19%</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <div style="margin-top:16px; padding:12px 0; font-size:10px; font-family:var(--font-mono); color:var(--text-tertiary); text-align:center;">
+        ⚠ 본 정보는 투자 자문이 아닙니다 · 백테스트 결과는 과거 시뮬레이션이며 미래 수익을 보장하지 않습니다 · r_f=0% / 거래비용=0% 가정
+      </div>
+    </main>
+  </div>
+</div>
+</body>
+</html>

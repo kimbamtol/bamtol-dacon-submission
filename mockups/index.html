@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>밤톨.주식 — Mockup 인덱스 (피벗 컨셉)</title>
+<link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css" rel="stylesheet" />
+<link href="https://rsms.me/inter/inter.css" rel="stylesheet" />
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<link href="_shared.css" rel="stylesheet" />
+<style>
+  .index-wrap { max-width: 980px; margin: 40px auto; padding: 0 24px; }
+  .index-header { margin-bottom: 24px; }
+  .index-title { font-size: 24px; font-weight: 600; letter-spacing: -0.02em; }
+  .index-sub { font-size: 13px; color: var(--text-secondary); margin-top: 6px; }
+  .index-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
+  .index-card {
+    display: flex; flex-direction: column; gap: 8px;
+    padding: 16px;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+    border-radius: 8px;
+    text-decoration: none;
+    color: var(--text-primary);
+    transition: all 150ms var(--ease-out);
+  }
+  .index-card:hover {
+    border-color: var(--brand);
+    box-shadow: var(--shadow-hover);
+  }
+  .index-card-route {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--brand);
+    letter-spacing: 0;
+  }
+  .index-card-name { font-size: 16px; font-weight: 510; letter-spacing: -0.014em; }
+  .index-card-desc { font-size: 12px; color: var(--text-secondary); line-height: 1.5; }
+  .index-card-tag {
+    display: inline-flex; align-items: center;
+    height: 18px; padding: 0 6px;
+    border-radius: 9px;
+    font-size: 9px;
+    font-family: var(--font-mono);
+    color: var(--text-tertiary);
+    background: var(--bg-muted);
+    align-self: flex-start;
+  }
+  .index-card.featured {
+    border-left: 3px solid var(--brand);
+    background: linear-gradient(180deg, rgba(79,88,184,0.04) 0%, var(--bg-surface) 60%);
+  }
+  .pivot-note {
+    margin-bottom: 24px;
+    padding: 12px 14px;
+    background: rgba(184,118,26,0.06);
+    border: 1px solid rgba(184,118,26,0.25);
+    border-radius: 6px;
+    font-size: 12px;
+    color: var(--text-secondary);
+  }
+  .pivot-note strong { color: var(--highlight); }
+</style>
+</head>
+<body>
+<div class="index-wrap">
+  <div class="index-header">
+    <div class="index-title">밤톨.주식 — 페이지 mockup 인덱스</div>
+    <div class="index-sub">개선사항.md §3 IA 기반 7개 페이지 와이어프레임 + 채팅 액션 시연</div>
+  </div>
+
+  <div class="pivot-note">
+    <strong>피벗 컨셉</strong>: 종합 대시보드 + 자연어 질문 → <em>"기본 주식 앱(Koyfin/TradingView 류) + 종목별 우측 AI 코파일럿"</em>.
+    핵심 화면은 <a href="stock.html" style="color: var(--brand)">/stock/[code]</a>. 다른 페이지들은 사이드바 nav.
+  </div>
+
+  <div class="index-grid">
+    <a href="stock.html" class="index-card featured">
+      <span class="index-card-tag">⭐ 핵심 화면</span>
+      <div class="index-card-route">/stock/005930</div>
+      <div class="index-card-name">종목 상세 (삼성전자)</div>
+      <div class="index-card-desc">
+        메인 차트(시간프레임·보조지표 토글) 65% + 우측 AI 채팅 35% +
+        하단 위젯 슬롯. AI에게 "RSI 추가" / 자료 첨부 분석.
+      </div>
+    </a>
+
+    <a href="explore.html" class="index-card">
+      <span class="index-card-tag">진입점</span>
+      <div class="index-card-route">/explore</div>
+      <div class="index-card-name">종목 탐색</div>
+      <div class="index-card-desc">
+        섹터 필터 + 50종목 그리드 + 검색 자동완성 드롭다운.
+        클릭 시 종목 상세로 이동.
+      </div>
+    </a>
+
+    <a href="market.html" class="index-card">
+      <span class="index-card-tag">시장</span>
+      <div class="index-card-route">/market</div>
+      <div class="index-card-name">시장 개요</div>
+      <div class="index-card-desc">
+        W0 오늘의 발견 + W1 시장지수 + W2 섹터 히트맵 +
+        섹터별 랭킹. 전체 시장 시점 점검.
+      </div>
+    </a>
+
+    <a href="watchlist.html" class="index-card">
+      <span class="index-card-tag">개인화</span>
+      <div class="index-card-route">/watchlist</div>
+      <div class="index-card-name">워치리스트</div>
+      <div class="index-card-desc">
+        즐겨찾기 종목 시세 표 + 알림 임계 + 빠른 종목 상세 진입.
+      </div>
+    </a>
+
+    <a href="strategies.html" class="index-card">
+      <span class="index-card-tag">백테스트</span>
+      <div class="index-card-route">/strategies</div>
+      <div class="index-card-name">전략 비교</div>
+      <div class="index-card-desc">
+        W5 5축 레이더 + 백테스트 결과표 + 전략별 적용 가능 종목 매핑.
+      </div>
+    </a>
+
+    <a href="findings.html" class="index-card">
+      <span class="index-card-tag">큐레이션</span>
+      <div class="index-card-route">/findings</div>
+      <div class="index-card-name">발견 로그</div>
+      <div class="index-card-desc">
+        W0 카드의 누적 archive. 날짜별 이상치·구조·전략 발견.
+      </div>
+    </a>
+
+    <a href="my.html" class="index-card">
+      <span class="index-card-tag">개인화</span>
+      <div class="index-card-route">/my</div>
+      <div class="index-card-name">나만의 대시보드</div>
+      <div class="index-card-desc">
+        사용자가 직접 위젯을 조합. localStorage 저장. AI에게도 위젯 추가 요청 가능.
+      </div>
+    </a>
+  </div>
+
+  <div style="margin-top: 32px; font-size: 11px; color: var(--text-tertiary); font-family: var(--font-mono); text-align: center;">
+    DESIGN.md v4 토큰 · _shared.css · 2026-04-27 mockup
+  </div>
+</div>
+</body>
+</html>

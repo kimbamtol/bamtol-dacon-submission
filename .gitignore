@@ -1,0 +1,35 @@
+# OS / Editor
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+.~lock.*
+.idea/
+.vscode/
+
+# Env / secrets
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+key.txt
+
+# Python (혹시 모를 잡티)
+__pycache__/
+*.pyc
+*.pyo
+venv/
+.venv/
+
+# Node / Next.js (web/.gitignore가 web/ 안을 처리. 여기선 보강만)
+node_modules/
+.next/
+.logs/
+*.tsbuildinfo
+next-env.d.ts
+.pnpm-store/
+
+# Codex / Claude state
+.codex
+.claude/

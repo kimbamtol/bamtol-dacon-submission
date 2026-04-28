@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>종목 탐색 — 밤톨.주식</title>
+<link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css" rel="stylesheet" />
+<link href="https://rsms.me/inter/inter.css" rel="stylesheet" />
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<link href="_shared.css" rel="stylesheet" />
+<style>
+  /* 자동완성 드롭다운 */
+  .autocomplete {
+    position: absolute;
+    top: 38px;
+    left: 0; right: 0;
+    background: var(--bg-base);
+    border: 1px solid var(--border-default);
+    border-radius: 6px;
+    box-shadow: 0 6px 24px rgba(15,17,23,0.12);
+    max-height: 320px;
+    overflow-y: auto;
+    z-index: 50;
+  }
+  .ac-item {
+    display: grid;
+    grid-template-columns: 1fr auto auto;
+    gap: 8px;
+    padding: 8px 12px;
+    align-items: center;
+    cursor: pointer;
+    font-size: 12px;
+    border-bottom: 1px solid var(--border-subtle);
+  }
+  .ac-item:hover, .ac-item.hover { background: var(--bg-muted); }
+  .ac-item .name { color: var(--text-primary); }
+  .ac-item .name b { background: rgba(184,118,26,0.20); padding: 0 2px; border-radius: 2px; }
+  .ac-item .code {
+    font-family: var(--font-mono); font-size: 11px;
+    color: var(--text-tertiary);
+  }
+  .ac-item .sector {
+    font-size: 9px;
+    background: var(--bg-muted);
+    padding: 2px 6px;
+    border-radius: 4px;
+    color: var(--text-secondary);
+    font-family: var(--font-mono);
+  }
+  .ac-empty {
+    padding: 16px;
+    text-align: center;
+    color: var(--text-tertiary);
+    font-size: 12px;
+  }
+
+  /* 섹터 필터 */
+  .sector-filter {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    padding: 12px 0;
+  }
+  .sf-btn {
+    height: 28px; padding: 0 14px;
+    background: var(--bg-base);
+    border: 1px solid var(--border-default);
+    border-radius: 14px;
+    font-size: 12px;
+    color: var(--text-secondary);
+    cursor: pointer;
+  }
+  .sf-btn:hover { border-color: var(--brand); color: var(--text-primary); }
+  .sf-btn.active {
+    background: var(--brand);
+    color: #fff;
+    border-color: var(--brand);
+  }
+  .sf-btn .count {
+    margin-left: 6px;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    opacity: 0.7;
+  }
+
+  /* 종목 그리드 */
+  .ticker-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 8px;
+  }
+  .ticker-card {
+    padding: 12px 14px;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 120ms var(--ease-out);
+    text-decoration: none;
+    color: inherit;
+    display: flex; flex-direction: column; gap: 4px;
+  }
+  .ticker-card:hover {
+    border-color: var(--brand);
+    box-shadow: var(--shadow-hover);
+  }
+  .tc-row1 { display: flex; align-items: baseline; justify-content: space-between; }
+  .tc-name { font-size: 13px; font-weight: 510; letter-spacing: -0.011em; }
+  .tc-code { font-family: var(--font-mono); font-size: 10px; color: var(--text-tertiary); }
+  .tc-row2 { display: flex; align-items: baseline; justify-content: space-between; }
+  .tc-price { font-family: var(--font-mono); font-size: 14px; font-weight: 500; }
+  .tc-delta { font-family: var(--font-mono); font-size: 11px; padding: 1px 6px; border-radius: 3px; }
+  .tc-row3 {
+    font-size: 10px;
+    font-family: var(--font-mono);
+    color: var(--text-tertiary);
+    margin-top: 2px;
+  }
+
+  .toolbar-row {
+    display: flex; align-items: center; gap: 12px;
+    padding: 10px 14px;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+    border-radius: 8px;
+  }
+  .toolbar-row .label {
+    font-size: 11px; color: var(--text-tertiary);
+    font-family: var(--font-mono);
+  }
+  .toolbar-row .stats {
+    margin-left: auto;
+    font-size: 11px;
+    font-family: var(--font-mono);
+    color: var(--text-secondary);
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="logo">
+      <span class="logo-mark"></span>
+      <span class="logo-text">밤톨.주식</span>
+    </div>
+    <div class="nav-section">
+      <div class="section-label">탐색</div>
+      <a class="nav-item active" href="explore.html">📈 종목 탐색</a>
+      <a class="nav-item" href="market.html">🌐 시장 개요</a>
+      <a class="nav-item" href="strategies.html">📊 전략 비교</a>
+      <a class="nav-item" href="findings.html">🔍 발견 로그</a>
+    </div>
+    <div class="nav-section">
+      <div class="section-label">개인화</div>
+      <a class="nav-item" href="watchlist.html">⭐ 워치리스트 <span class="badge">3</span></a>
+      <a class="nav-item" href="my.html">🏠 나만의 대시보드</a>
+    </div>
+    <div class="sidebar-footer">
+      <div class="footer-row"><span class="status-dot"></span> Ollama up · Gemma 4</div>
+      <div class="footer-row">2026-04-26 스냅샷</div>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="app-header">
+      <div class="search-wrap">
+        <span class="search-icon">🔍</span>
+        <input class="search-bar" type="text" placeholder="종목명 또는 코드 검색" value="삼성" />
+        <!-- 자동완성 드롭다운 시연 -->
+        <div class="autocomplete">
+          <a href="stock.html" class="ac-item hover">
+            <span class="name"><b>삼성</b>전자</span>
+            <span class="code">005930</span>
+            <span class="sector">반도체</span>
+          </a>
+          <a href="stock.html" class="ac-item">
+            <span class="name"><b>삼성</b>SDI</span>
+            <span class="code">006400</span>
+            <span class="sector">2차전지</span>
+          </a>
+          <a href="stock.html" class="ac-item">
+            <span class="name"><b>삼성</b>바이오로직스</span>
+            <span class="code">207940</span>
+            <span class="sector">바이오</span>
+          </a>
+          <a href="stock.html" class="ac-item">
+            <span class="name"><b>삼성</b>중공업</span>
+            <span class="code">010140</span>
+            <span class="sector">조선</span>
+          </a>
+          <a href="stock.html" class="ac-item">
+            <span class="name"><b>삼성</b>E&A</span>
+            <span class="code">028050</span>
+            <span class="sector">건설</span>
+          </a>
+        </div>
+      </div>
+      <div class="header-meta">
+        <span class="pill">universe 50</span>
+        <span>2026-04-26 · KRW</span>
+      </div>
+    </header>
+
+    <main class="page">
+      <div class="mockup-banner">
+        <span>📐 mockup — /explore 종목 탐색 (자동완성 드롭다운 시연 + 섹터 필터)</span>
+        <a href="index.html">← 인덱스</a>
+      </div>
+
+      <!-- 페이지 헤더 -->
+      <div style="padding: 8px 0 4px;">
+        <h1 style="font-size: 20px; font-weight: 600; letter-spacing: -0.02em; margin-bottom: 4px;">종목 탐색</h1>
+        <div style="font-size: 12px; color: var(--text-secondary);">
+          universe 50종목 · 섹터로 필터하거나 헤더 검색바에서 종목명·코드 자동완성
+        </div>
+      </div>
+
+      <!-- 섹터 필터 -->
+      <section class="card" style="padding: 8px 14px;">
+        <div class="sector-filter">
+          <button class="sf-btn active">전체 <span class="count">50</span></button>
+          <button class="sf-btn">반도체 <span class="count">5</span></button>
+          <button class="sf-btn">2차전지 <span class="count">5</span></button>
+          <button class="sf-btn">바이오 <span class="count">4</span></button>
+          <button class="sf-btn">조선 <span class="count">4</span></button>
+          <button class="sf-btn">화학 <span class="count">3</span></button>
+          <button class="sf-btn">자동차 <span class="count">5</span></button>
+          <button class="sf-btn">금융 <span class="count">5</span></button>
+          <button class="sf-btn">건설 <span class="count">4</span></button>
+          <button class="sf-btn">통신 <span class="count">3</span></button>
+          <button class="sf-btn">엔터 <span class="count">5</span></button>
+          <button class="sf-btn">철강 <span class="count">3</span></button>
+          <button class="sf-btn">유통 <span class="count">4</span></button>
+        </div>
+      </section>
+
+      <!-- 정렬·통계 toolbar -->
+      <div class="toolbar-row">
+        <span class="label">정렬</span>
+        <div class="toggle-group">
+          <button class="tg-btn active">시총 ↓</button>
+          <button class="tg-btn">등락률 ↓</button>
+          <button class="tg-btn">거래량 ↓</button>
+          <button class="tg-btn">코드</button>
+        </div>
+        <div class="stats">
+          <span class="pos">↑ 30</span> / <span class="neg">↓ 20</span> · 50/50종목
+        </div>
+      </div>
+
+      <!-- 종목 그리드 -->
+      <section class="ticker-grid">
+        <a href="stock.html" class="ticker-card">
+          <div class="tc-row1">
+            <span class="tc-name">삼성전자</span>
+            <span class="tc-code">005930</span>
+          </div>
+          <div class="tc-row2">
+            <span class="tc-price">78,500</span>
+            <span class="tc-delta" style="background:rgba(30,158,94,0.10); color:var(--positive);">+1.42%</span>
+          </div>
+          <div class="tc-row3">반도체 · KOSPI · 시총 468.6조</div>
+        </a>
+        <a href="stock.html" class="ticker-card">
+          <div class="tc-row1">
+            <span class="tc-name">SK하이닉스</span>
+            <span class="tc-code">000660</span>
+          </div>
+          <div class="tc-row2">
+            <span class="tc-price">142,300</span>
+            <span class="tc-delta" style="background:rgba(30,158,94,0.10); color:var(--positive);">+2.83%</span>
+          </div>
+          <div class="tc-row3">반도체 · KOSPI · 시총 103.4조</div>
+        </a>
+        <a href="stock.html" class="ticker-card">
+          <div class="tc-row1">
+            <span class="tc-name">LG에너지솔루션</span>
+            <span class="tc-code">373220</span>
+          </div>
+          <div class="tc-row2">
+            <span class="tc-price">412,500</span>
+            <span class="tc-delta" style="background:rgba(30,158,94,0.10); color:var(--positive);">+0.92%</span>
+          </div>
+          <div class="tc-row3">2차전지 · KOSPI · 시총 96.5조</div>
+        </a>
+        <a href="stock.html" class="ticker-card">
+          <div class="tc-row1">
+            <span class="tc-name">삼성바이오로직스</span>
+            <span class="tc-code">207940</span>
+          </div>
+          <div class="tc-row2">
+            <span class="tc-price">895,000</span>
+            <span class="tc-delta" style="background:rgba(30,158,94,0.10); color:var(--positive);">+1.93%</span>
+          </div>
+          <div class="tc-row3">바이오 · KOSPI · 시총 63.7조</div>
+        </a>
+        <a href="stock.html" class="ticker-card">
+          <div class="tc-row1">
+            <span class="tc-name">현대차</span>
+            <span class="tc-code">005380</span>
+          </div>
+          <div class="tc-row2">
+            <span class="tc-price">220,500</span>
+            <span class="tc-delta" style="background:rgba(211,58,58,0.10); color:var(--negative);">−0.81%</span>
+          </div>
+          <div class="tc-row3">자동차 · KOSPI · 시총 46.9조</div>
+        </a>
+        <a href="stock.html" class="ticker-card">
+          <div class="tc-row1">
+            <span class="tc-name">기아</span>
+            <span class="tc-code">000270</span>
+          </div>
+          <div class="tc-row2">
+            <span class="tc-price">94,200</span>
+            <span class="tc-delta" style="background:rgba(211,58,58,0.10); color:var(--negative);">−0.42%</span>
+          </div>
+          <div class="tc-row3">자동차 · KOSPI · 시총 38.2조</div>
+        </a>
+        <a href="stock.html" class="ticker-card">
+          <div class="tc-row1">
+            <span class="tc-name">NAVER</span>
+            <span class="tc-code">035420</span>
+          </div>
+          <div class="tc-row2">
+            <span class="tc-price">192,000</span>
+            <span class="tc-delta" style="background:rgba(211,58,58,0.10); color:var(--negative);">−0.62%</span>
+          </div>
+          <div class="tc-row3">엔터 · KOSPI · 시총 31.8조</div>
+        </a>
+        <a href="stock.html" class="ticker-card">
+          <div class="tc-row1">
+            <span class="tc-name">셀트리온</span>
+            <span class="tc-code">068270</span>
+          </div>
+          <div class="tc-row2">
+            <span class="tc-price">192,400</span>
+            <span class="tc-delta" style="background:rgba(30,158,94,0.10); color:var(--positive);">+2.51%</span>
+          </div>
+          <div class="tc-row3">바이오 · KOSPI · 시총 28.3조</div>
+        </a>
+        <a href="stock.html" class="ticker-card">
+          <div class="tc-row1">
+            <span class="tc-name">에코프로비엠</span>
+            <span class="tc-code">247540</span>
+          </div>
+          <div class="tc-row2">
+            <span class="tc-price">182,200</span>
+            <span class="tc-delta" style="background:rgba(30,158,94,0.10); color:var(--positive);">+4.13%</span>
+          </div>
+          <div class="tc-row3">2차전지 · KOSDAQ · 시총 17.8조</div>
+        </a>
+        <a href="stock.html" class="ticker-card">
+          <div class="tc-row1">
+            <span class="tc-name">POSCO홀딩스</span>
+            <span class="tc-code">005490</span>
+          </div>
+          <div class="tc-row2">
+            <span class="tc-price">328,000</span>
+            <span class="tc-delta" style="background:rgba(211,58,58,0.10); color:var(--negative);">−1.32%</span>
+          </div>
+          <div class="tc-row3">철강 · KOSPI · 시총 27.7조</div>
+        </a>
+        <a href="stock.html" class="ticker-card">
+          <div class="tc-row1">
+            <span class="tc-name">KB금융</span>
+            <span class="tc-code">105560</span>
+          </div>
+          <div class="tc-row2">
+            <span class="tc-price">68,400</span>
+            <span class="tc-delta" style="background:rgba(211,58,58,0.10); color:var(--negative);">−1.83%</span>
+          </div>
+          <div class="tc-row3">금융 · KOSPI · 시총 27.1조</div>
+        </a>
+        <a href="stock.html" class="ticker-card">
+          <div class="tc-row1">
+            <span class="tc-name">하이브</span>
+            <span class="tc-code">352820</span>
+          </div>
+          <div class="tc-row2">
+            <span class="tc-price">204,000</span>
+            <span class="tc-delta" style="background:rgba(30,158,94,0.10); color:var(--positive);">+0.12%</span>
+          </div>
+          <div class="tc-row3">엔터 · KOSPI · 시총 8.4조</div>
+        </a>
+        <a href="stock.html" class="ticker-card" style="opacity: 0.6;">
+          <div class="tc-row1">
+            <span class="tc-name dim">… 38종목 더</span>
+            <span class="tc-code">⋯</span>
+          </div>
+          <div class="tc-row2">
+            <span class="tc-price dim">스크롤로 전체 보기</span>
+            <span class="tc-delta" style="background:var(--bg-muted); color:var(--text-tertiary);">…</span>
+          </div>
+          <div class="tc-row3">universe.ts 정의된 50종목</div>
+        </a>
+      </section>
+
+      <div style="margin-top:16px; padding:12px 0; font-size:10px; font-family:var(--font-mono); color:var(--text-tertiary); text-align:center;">
+        ⚠ 본 정보는 투자 자문이 아닙니다 · 2026-04-26 스냅샷 · universe 50종목 (StockNote universe.py 차용)
+      </div>
+    </main>
+  </div>
+</div>
+</body>
+</html>

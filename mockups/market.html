@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>시장 개요 — 밤톨.주식</title>
+<link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css" rel="stylesheet" />
+<link href="https://rsms.me/inter/inter.css" rel="stylesheet" />
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<link href="_shared.css" rel="stylesheet" />
+<style>
+  /* W0 발견 */
+  .findings-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px;
+  }
+  .finding-card {
+    padding: 14px;
+    background: var(--bg-base);
+    border: 1px solid var(--border-subtle);
+    border-radius: 6px;
+    cursor: pointer;
+  }
+  .finding-card:first-child { border-left: 3px solid var(--brand); }
+  .finding-card:first-child .headline { font-size: 16px; }
+  .finding-card .cat {
+    font-size: 10px; color: var(--text-tertiary); font-family: var(--font-mono);
+    margin-bottom: 6px; text-transform: lowercase;
+  }
+  .finding-card .headline {
+    font-size: 13px; font-weight: 510; letter-spacing: -0.014em;
+    margin-bottom: 8px; line-height: 1.4;
+  }
+  .finding-card .raw { font-size: 12px; color: var(--text-secondary); }
+  .finding-card .evidence {
+    font-size: 10px; color: var(--brand); font-family: var(--font-mono);
+    margin-top: 6px;
+  }
+
+  /* W1 시장지수 */
+  .w1-row { display: flex; gap: 24px; margin-bottom: 8px; }
+  .w1-row .item { display: flex; align-items: baseline; gap: 8px; }
+  .w1-row .legend-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+  .w1-row .label { font-size: 11px; color: var(--text-tertiary); font-family: var(--font-mono); }
+  .w1-row .val { font-family: var(--font-mono); font-size: 14px; font-weight: 500; }
+
+  /* W2 섹터 히트맵 (12개 섹터) */
+  .sector-grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: 4px;
+  }
+  .sector-cell {
+    padding: 12px;
+    border-radius: 6px;
+    background: var(--bg-muted);
+    cursor: pointer;
+  }
+  .sector-cell .name { font-size: 12px; font-weight: 500; }
+  .sector-cell .ret { font-family: var(--font-mono); font-size: 16px; font-weight: 510; margin-top: 2px; }
+  .sector-cell .count { font-family: var(--font-mono); font-size: 10px; color: var(--text-tertiary); }
+  .sc-sp { background: #BFE5CC; color: #0E5D36; }
+  .sc-p  { background: #DAEFE1; color: #167046; }
+  .sc-wp { background: #ECF5EF; color: #1E9E5E; }
+  .sc-wn { background: #F8ECEC; color: #B83434; }
+  .sc-n  { background: #EFD3D3; color: #9C2828; }
+  .sc-sn { background: #DC8585; color: #FFF; }
+
+  /* 본문 그리드 */
+  .market-body {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    align-items: start;
+  }
+
+  /* 섹터 랭킹 표 */
+  .sector-rank-row {
+    display: grid;
+    grid-template-columns: 30px 1fr 70px 60px;
+    gap: 8px;
+    padding: 8px 4px;
+    border-bottom: 1px solid var(--border-subtle);
+    font-size: 12px;
+    align-items: center;
+  }
+  .sector-rank-row .rank { font-family: var(--font-mono); font-size: 11px; color: var(--text-tertiary); }
+  .sector-rank-row .bar-wrap { background: var(--bg-muted); height: 5px; border-radius: 3px; position: relative; overflow: hidden; }
+  .sector-rank-row .bar { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 3px; }
+  .sector-rank-row .bar.pos { background: var(--positive); }
+  .sector-rank-row .bar.neg { background: var(--negative); }
+  .sector-rank-row .ret { font-family: var(--font-mono); font-size: 12px; font-weight: 500; text-align: right; }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="logo">
+      <span class="logo-mark"></span>
+      <span class="logo-text">밤톨.주식</span>
+    </div>
+    <div class="nav-section">
+      <div class="section-label">탐색</div>
+      <a class="nav-item" href="explore.html">📈 종목 탐색</a>
+      <a class="nav-item active" href="market.html">🌐 시장 개요</a>
+      <a class="nav-item" href="strategies.html">📊 전략 비교</a>
+      <a class="nav-item" href="findings.html">🔍 발견 로그</a>
+    </div>
+    <div class="nav-section">
+      <div class="section-label">개인화</div>
+      <a class="nav-item" href="watchlist.html">⭐ 워치리스트 <span class="badge">3</span></a>
+      <a class="nav-item" href="my.html">🏠 나만의 대시보드</a>
+    </div>
+    <div class="sidebar-footer">
+      <div class="footer-row"><span class="status-dot"></span> Ollama up · Gemma 4</div>
+      <div class="footer-row">2026-04-26 스냅샷</div>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="app-header">
+      <div class="search-wrap">
+        <span class="search-icon">🔍</span>
+        <input class="search-bar" type="text" placeholder="종목명 또는 코드 검색" />
+      </div>
+      <div class="header-meta">
+        <span class="pill">universe 50</span>
+        <span>2026-04-26 · KRW</span>
+      </div>
+    </header>
+
+    <main class="page">
+      <div class="mockup-banner">
+        <span>📐 mockup — /market 시장 개요 (W0+W1+W2 + 섹터 랭킹)</span>
+        <a href="index.html">← 인덱스</a>
+      </div>
+
+      <div style="padding: 8px 0 4px;">
+        <h1 style="font-size: 20px; font-weight: 600; letter-spacing: -0.02em; margin-bottom: 4px;">시장 개요</h1>
+        <div style="font-size: 12px; color: var(--text-secondary);">
+          오늘의 발견 + 지수 + 섹터 흐름 · KOSPI/KOSDAQ universe 50종목
+        </div>
+      </div>
+
+      <!-- W0 오늘의 발견 -->
+      <section class="card">
+        <div class="card-header">
+          <div class="card-title"><span class="widget-id">W0</span>오늘의 발견</div>
+          <div class="card-meta">갱신 02:00 KST · Gemma 4 큐레이션</div>
+        </div>
+        <div class="findings-grid">
+          <article class="finding-card">
+            <div class="cat">이상치 신호</div>
+            <div class="headline">반도체 섹터, 1주 +3.4%로 universe 톱</div>
+            <div class="raw"><span class="num pos">+3.4%</span> <span class="dim">·</span> 평균 대비 <span class="num">+2.1σ</span></div>
+            <div class="evidence">→ [W2]</div>
+          </article>
+          <article class="finding-card">
+            <div class="cat">구조적 패턴</div>
+            <div class="headline">금융 5종목 평균 상관 0.82, 분산 약함</div>
+            <div class="raw"><span class="num">ρ 0.82</span> <span class="dim">·</span> 클러스터 5종목</div>
+            <div class="evidence">→ [A6]</div>
+          </article>
+          <article class="finding-card">
+            <div class="cat">전략 인사이트</div>
+            <div class="headline">모멘텀60D, 1Y 샤프 1.42로 톱</div>
+            <div class="raw"><span class="num">SHARPE 1.42</span> <span class="dim">·</span> MDD <span class="num neg">−18.0%</span></div>
+            <div class="evidence">→ <a href="strategies.html" style="color:var(--brand);">전략 비교</a></div>
+          </article>
+        </div>
+      </section>
+
+      <!-- W1 + 섹터 랭킹 -->
+      <div class="market-body">
+        <!-- W1 시장지수 -->
+        <section class="card">
+          <div class="card-header">
+            <div class="card-title"><span class="widget-id">W1</span>시장 지수</div>
+            <div class="card-meta">3M · 누적 등락률 (%)</div>
+          </div>
+          <div class="w1-row">
+            <div class="item">
+              <span class="legend-dot" style="background:#1E9E5E"></span>
+              <span class="label">KOSPI</span>
+              <span class="val pos">+8.2%</span>
+            </div>
+            <div class="item">
+              <span class="legend-dot" style="background:#4F58B8"></span>
+              <span class="label">KOSDAQ</span>
+              <span class="val neg">−2.1%</span>
+            </div>
+          </div>
+          <svg viewBox="0 0 300 160" preserveAspectRatio="none" style="width:100%; height:160px;">
+            <line x1="30" y1="20" x2="30" y2="125" stroke="rgba(15,17,23,0.18)" />
+            <line x1="30" y1="125" x2="298" y2="125" stroke="rgba(15,17,23,0.18)" />
+            <g font-family="JetBrains Mono" font-size="9" fill="#8A8F98">
+              <line x1="30" y1="32" x2="298" y2="32" stroke="rgba(15,17,23,0.05)"/><text x="26" y="35" text-anchor="end">+10%</text>
+              <line x1="30" y1="64" x2="298" y2="64" stroke="rgba(15,17,23,0.05)"/><text x="26" y="67" text-anchor="end">+5%</text>
+              <line x1="30" y1="96" x2="298" y2="96" stroke="rgba(15,17,23,0.08)" stroke-dasharray="2,3"/><text x="26" y="99" text-anchor="end">0%</text>
+              <text x="26" y="128" text-anchor="end">−5%</text>
+              <text x="30" y="142" text-anchor="start">2026-01-26</text>
+              <text x="298" y="142" text-anchor="end">2026-04-26</text>
+            </g>
+            <polyline fill="none" stroke="#1E9E5E" stroke-width="1.6"
+              points="30,100 50,95 70,90 90,92 110,82 130,78 150,72 170,75 190,64 210,58 230,62 250,48 270,40 298,32"/>
+            <polyline fill="none" stroke="#4F58B8" stroke-width="1.4" stroke-opacity="0.78"
+              points="30,90 50,93 70,98 90,92 110,102 130,108 150,100 170,110 190,116 210,108 230,118 250,112 270,120 298,118"/>
+          </svg>
+        </section>
+
+        <!-- 섹터 랭킹 -->
+        <section class="card">
+          <div class="card-header">
+            <div class="card-title"><span class="widget-id">A5</span>섹터 랭킹 — 1주</div>
+            <div class="card-meta">RETURN · 12 sectors · 동일가중</div>
+          </div>
+          <div>
+            <div class="sector-rank-row">
+              <span class="rank">01</span>
+              <span>반도체</span>
+              <div class="bar-wrap"><div class="bar pos" style="width:90%"></div></div>
+              <span class="ret pos">+3.4%</span>
+            </div>
+            <div class="sector-rank-row">
+              <span class="rank">02</span>
+              <span>2차전지</span>
+              <div class="bar-wrap"><div class="bar pos" style="width:78%"></div></div>
+              <span class="ret pos">+2.8%</span>
+            </div>
+            <div class="sector-rank-row">
+              <span class="rank">03</span>
+              <span>조선</span>
+              <div class="bar-wrap"><div class="bar pos" style="width:55%"></div></div>
+              <span class="ret pos">+2.0%</span>
+            </div>
+            <div class="sector-rank-row">
+              <span class="rank">04</span>
+              <span>바이오</span>
+              <div class="bar-wrap"><div class="bar pos" style="width:48%"></div></div>
+              <span class="ret pos">+1.7%</span>
+            </div>
+            <div class="sector-rank-row">
+              <span class="rank">05</span>
+              <span>화학</span>
+              <div class="bar-wrap"><div class="bar pos" style="width:30%"></div></div>
+              <span class="ret pos">+1.1%</span>
+            </div>
+            <div class="sector-rank-row">
+              <span class="rank">06</span>
+              <span>통신</span>
+              <div class="bar-wrap"><div class="bar pos" style="width:18%"></div></div>
+              <span class="ret pos">+0.7%</span>
+            </div>
+            <div class="sector-rank-row">
+              <span class="rank">07</span>
+              <span>유통</span>
+              <div class="bar-wrap"><div class="bar pos" style="width:12%"></div></div>
+              <span class="ret pos">+0.4%</span>
+            </div>
+            <div class="sector-rank-row">
+              <span class="rank">08</span>
+              <span>엔터</span>
+              <div class="bar-wrap"><div class="bar neg" style="width:18%"></div></div>
+              <span class="ret neg">−0.6%</span>
+            </div>
+            <div class="sector-rank-row">
+              <span class="rank">09</span>
+              <span>자동차</span>
+              <div class="bar-wrap"><div class="bar neg" style="width:24%"></div></div>
+              <span class="ret neg">−0.8%</span>
+            </div>
+            <div class="sector-rank-row">
+              <span class="rank">10</span>
+              <span>철강</span>
+              <div class="bar-wrap"><div class="bar neg" style="width:36%"></div></div>
+              <span class="ret neg">−1.3%</span>
+            </div>
+            <div class="sector-rank-row">
+              <span class="rank">11</span>
+              <span>금융</span>
+              <div class="bar-wrap"><div class="bar neg" style="width:60%"></div></div>
+              <span class="ret neg">−2.1%</span>
+            </div>
+            <div class="sector-rank-row" style="border-bottom: none;">
+              <span class="rank">12</span>
+              <span>건설</span>
+              <div class="bar-wrap"><div class="bar neg" style="width:90%"></div></div>
+              <span class="ret neg">−3.2%</span>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- W2 종목 히트맵 (간략) -->
+      <section class="card">
+        <div class="card-header">
+          <div class="card-title"><span class="widget-id">W2</span>섹터 히트맵 (12 sectors)</div>
+          <div class="toggle-group">
+            <button class="tg-btn active">1W</button>
+            <button class="tg-btn">1M</button>
+            <button class="tg-btn">3M</button>
+          </div>
+        </div>
+        <div class="sector-grid">
+          <div class="sector-cell sc-sp"><div class="name">반도체</div><div class="ret">+3.4%</div><div class="count">5종목</div></div>
+          <div class="sector-cell sc-sp"><div class="name">2차전지</div><div class="ret">+2.8%</div><div class="count">5종목</div></div>
+          <div class="sector-cell sc-p"><div class="name">조선</div><div class="ret">+2.0%</div><div class="count">4종목</div></div>
+          <div class="sector-cell sc-p"><div class="name">바이오</div><div class="ret">+1.7%</div><div class="count">4종목</div></div>
+          <div class="sector-cell sc-p"><div class="name">화학</div><div class="ret">+1.1%</div><div class="count">3종목</div></div>
+          <div class="sector-cell sc-wp"><div class="name">통신</div><div class="ret">+0.7%</div><div class="count">3종목</div></div>
+          <div class="sector-cell sc-wp"><div class="name">유통</div><div class="ret">+0.4%</div><div class="count">4종목</div></div>
+          <div class="sector-cell sc-wn"><div class="name">엔터</div><div class="ret">−0.6%</div><div class="count">5종목</div></div>
+          <div class="sector-cell sc-wn"><div class="name">자동차</div><div class="ret">−0.8%</div><div class="count">5종목</div></div>
+          <div class="sector-cell sc-n"><div class="name">철강</div><div class="ret">−1.3%</div><div class="count">3종목</div></div>
+          <div class="sector-cell sc-n"><div class="name">금융</div><div class="ret">−2.1%</div><div class="count">5종목</div></div>
+          <div class="sector-cell sc-sn"><div class="name">건설</div><div class="ret">−3.2%</div><div class="count">4종목</div></div>
+        </div>
+      </section>
+
+      <div style="margin-top:16px; padding:12px 0; font-size:10px; font-family:var(--font-mono); color:var(--text-tertiary); text-align:center;">
+        ⚠ 본 정보는 투자 자문이 아닙니다 · 2026-04-26 스냅샷 · 동일가중 / r_f=0% 가정
+      </div>
+    </main>
+  </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>워치리스트 — 밤톨.주식</title>
+<link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css" rel="stylesheet" />
+<link href="https://rsms.me/inter/inter.css" rel="stylesheet" />
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<link href="_shared.css" rel="stylesheet" />
+<style>
+  .wl-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  .wl-table th, .wl-table td {
+    text-align: left;
+    padding: 10px 8px;
+    border-bottom: 1px solid var(--border-subtle);
+  }
+  .wl-table th {
+    font-size: 10px;
+    font-family: var(--font-mono);
+    color: var(--text-tertiary);
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+  }
+  .wl-table td.num { font-family: var(--font-mono); text-align: right; }
+  .wl-table tr:hover { background: var(--bg-muted); cursor: pointer; }
+  .wl-name { font-weight: 510; }
+  .wl-code { font-family: var(--font-mono); font-size: 10px; color: var(--text-tertiary); margin-left: 6px; }
+  .wl-spark { width: 80px; height: 24px; }
+
+  .alert-row {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 10px;
+    padding: 10px 12px;
+    background: var(--bg-base);
+    border: 1px solid var(--border-subtle);
+    border-radius: 6px;
+    font-size: 12px;
+    align-items: center;
+  }
+  .alert-row + .alert-row { margin-top: 6px; }
+  .alert-rule { color: var(--text-secondary); }
+  .alert-rule b { color: var(--text-primary); font-weight: 510; }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="logo"><span class="logo-mark"></span><span class="logo-text">밤톨.주식</span></div>
+    <div class="nav-section">
+      <div class="section-label">탐색</div>
+      <a class="nav-item" href="explore.html">📈 종목 탐색</a>
+      <a class="nav-item" href="market.html">🌐 시장 개요</a>
+      <a class="nav-item" href="strategies.html">📊 전략 비교</a>
+      <a class="nav-item" href="findings.html">🔍 발견 로그</a>
+    </div>
+    <div class="nav-section">
+      <div class="section-label">개인화</div>
+      <a class="nav-item active" href="watchlist.html">⭐ 워치리스트 <span class="badge">3</span></a>
+      <a class="nav-item" href="my.html">🏠 나만의 대시보드</a>
+    </div>
+    <div class="sidebar-footer">
+      <div class="footer-row"><span class="status-dot"></span> Ollama up · Gemma 4</div>
+      <div class="footer-row">2026-04-26 스냅샷</div>
+    </div>
+  </aside>
+  <div class="main">
+    <header class="app-header">
+      <div class="search-wrap">
+        <span class="search-icon">🔍</span>
+        <input class="search-bar" type="text" placeholder="종목명 또는 코드 검색" />
+      </div>
+      <div class="header-meta">
+        <span class="pill">universe 50</span>
+        <span>2026-04-26 · KRW</span>
+      </div>
+    </header>
+    <main class="page">
+      <div class="mockup-banner">
+        <span>📐 mockup — /watchlist 워치리스트</span>
+        <a href="index.html">← 인덱스</a>
+      </div>
+      <div style="padding: 8px 0 4px; display:flex; align-items:baseline; justify-content:space-between;">
+        <div>
+          <h1 style="font-size: 20px; font-weight: 600; letter-spacing: -0.02em; margin-bottom: 4px;">워치리스트</h1>
+          <div style="font-size: 12px; color: var(--text-secondary);">즐겨찾기 종목 3개 · localStorage 영속</div>
+        </div>
+        <button class="btn brand">+ 종목 추가</button>
+      </div>
+
+      <section class="card">
+        <div class="card-header">
+          <div class="card-title"><span class="widget-id">W3</span>관심 종목 시세</div>
+          <div class="card-meta">갱신 1분 · KRW</div>
+        </div>
+        <table class="wl-table">
+          <thead>
+            <tr>
+              <th>종목</th>
+              <th>섹터</th>
+              <th style="text-align:right">현재가</th>
+              <th style="text-align:right">등락</th>
+              <th style="text-align:right">3M</th>
+              <th style="text-align:right">1Y</th>
+              <th>3M 추세</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr onclick="location.href='stock.html'">
+              <td><span class="wl-name">삼성전자</span><span class="wl-code">005930</span></td>
+              <td><span class="chip">반도체</span></td>
+              <td class="num">78,500</td>
+              <td class="num pos">+1.42%</td>
+              <td class="num pos">+12.1%</td>
+              <td class="num pos">+22.8%</td>
+              <td>
+                <svg class="wl-spark" viewBox="0 0 80 24" preserveAspectRatio="none">
+                  <polyline fill="none" stroke="#1E9E5E" stroke-width="1.4"
+                    points="2,18 10,16 20,14 30,12 40,8 50,10 60,7 70,5 78,3"/>
+                </svg>
+              </td>
+              <td><button class="btn sm ghost">⋯</button></td>
+            </tr>
+            <tr onclick="location.href='stock.html'">
+              <td><span class="wl-name">SK하이닉스</span><span class="wl-code">000660</span></td>
+              <td><span class="chip">반도체</span></td>
+              <td class="num">142,300</td>
+              <td class="num pos">+2.83%</td>
+              <td class="num pos">+18.3%</td>
+              <td class="num pos">+34.2%</td>
+              <td>
+                <svg class="wl-spark" viewBox="0 0 80 24" preserveAspectRatio="none">
+                  <polyline fill="none" stroke="#1E9E5E" stroke-width="1.4"
+                    points="2,20 10,18 20,12 30,15 40,8 50,6 60,9 70,4 78,2"/>
+                </svg>
+              </td>
+              <td><button class="btn sm ghost">⋯</button></td>
+            </tr>
+            <tr onclick="location.href='stock.html'">
+              <td><span class="wl-name">NAVER</span><span class="wl-code">035420</span></td>
+              <td><span class="chip">엔터</span></td>
+              <td class="num">192,000</td>
+              <td class="num neg">−0.62%</td>
+              <td class="num neg">−6.0%</td>
+              <td class="num neg">−12.5%</td>
+              <td>
+                <svg class="wl-spark" viewBox="0 0 80 24" preserveAspectRatio="none">
+                  <polyline fill="none" stroke="#D33A3A" stroke-width="1.4"
+                    points="2,4 10,6 20,5 30,8 40,11 50,10 60,14 70,16 78,18"/>
+                </svg>
+              </td>
+              <td><button class="btn sm ghost">⋯</button></td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section class="card">
+        <div class="card-header">
+          <div class="card-title"><span class="widget-id">⚙</span>알림 규칙</div>
+          <div class="card-meta">3개 · 시연용 정적</div>
+        </div>
+        <div class="alert-row">
+          <div class="alert-rule">
+            <b>삼성전자</b>가 <span class="num pos">+5%</span> 이상 상승 시 알림
+          </div>
+          <button class="btn sm">편집</button>
+        </div>
+        <div class="alert-row">
+          <div class="alert-rule">
+            <b>SK하이닉스</b> RSI(14) <span class="num neg">≤ 30</span> (과매도) 진입 시 알림
+          </div>
+          <button class="btn sm">편집</button>
+        </div>
+        <div class="alert-row">
+          <div class="alert-rule">
+            <b>NAVER</b> MDD <span class="num neg">≤ −15%</span> 도달 시 알림
+          </div>
+          <button class="btn sm">편집</button>
+        </div>
+      </section>
+
+      <div style="margin-top:16px; padding:12px 0; font-size:10px; font-family:var(--font-mono); color:var(--text-tertiary); text-align:center;">
+        ⚠ 본 정보는 투자 자문이 아닙니다 · 워치리스트는 localStorage 저장 (다른 기기 sync X)
+      </div>
+    </main>
+  </div>
+</div>
+</body>
+</html>

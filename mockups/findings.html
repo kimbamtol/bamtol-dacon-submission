@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>발견 로그 — 밤톨.주식</title>
+<link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css" rel="stylesheet" />
+<link href="https://rsms.me/inter/inter.css" rel="stylesheet" />
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<link href="_shared.css" rel="stylesheet" />
+<style>
+  .day-section { display: flex; flex-direction: column; gap: 8px; }
+  .day-label {
+    font-size: 11px;
+    font-family: var(--font-mono);
+    color: var(--text-tertiary);
+    padding: 6px 0;
+    border-bottom: 1px solid var(--border-subtle);
+    margin-bottom: 4px;
+  }
+  .finding-row {
+    display: grid;
+    grid-template-columns: 80px 1fr auto;
+    gap: 12px;
+    padding: 12px 14px;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+    border-radius: 6px;
+    align-items: center;
+  }
+  .finding-row:hover { border-color: var(--brand); cursor: pointer; }
+  .finding-row .cat-tag {
+    font-size: 10px;
+    font-family: var(--font-mono);
+    padding: 3px 8px;
+    border-radius: 4px;
+    text-align: center;
+  }
+  .ct-anom { background: rgba(184,118,26,0.10); color: var(--highlight); }
+  .ct-struct { background: rgba(79,88,184,0.10); color: var(--brand); }
+  .ct-strat { background: rgba(30,158,94,0.10); color: var(--positive); }
+  .finding-row .body .headline {
+    font-size: 13px; font-weight: 510; letter-spacing: -0.014em;
+  }
+  .finding-row .body .raw {
+    font-size: 11px; color: var(--text-secondary); margin-top: 2px;
+    font-family: var(--font-mono);
+  }
+  .finding-row .ev {
+    font-size: 10px;
+    font-family: var(--font-mono);
+    color: var(--brand);
+  }
+
+  .filter-row {
+    display: flex; gap: 6px; flex-wrap: wrap;
+    padding: 10px 14px;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+    border-radius: 8px;
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="logo"><span class="logo-mark"></span><span class="logo-text">밤톨.주식</span></div>
+    <div class="nav-section">
+      <div class="section-label">탐색</div>
+      <a class="nav-item" href="explore.html">📈 종목 탐색</a>
+      <a class="nav-item" href="market.html">🌐 시장 개요</a>
+      <a class="nav-item" href="strategies.html">📊 전략 비교</a>
+      <a class="nav-item active" href="findings.html">🔍 발견 로그</a>
+    </div>
+    <div class="nav-section">
+      <div class="section-label">개인화</div>
+      <a class="nav-item" href="watchlist.html">⭐ 워치리스트 <span class="badge">3</span></a>
+      <a class="nav-item" href="my.html">🏠 나만의 대시보드</a>
+    </div>
+    <div class="sidebar-footer">
+      <div class="footer-row"><span class="status-dot"></span> Ollama up · Gemma 4</div>
+      <div class="footer-row">2026-04-26 스냅샷</div>
+    </div>
+  </aside>
+  <div class="main">
+    <header class="app-header">
+      <div class="search-wrap">
+        <span class="search-icon">🔍</span>
+        <input class="search-bar" type="text" placeholder="종목명 또는 코드 검색" />
+      </div>
+      <div class="header-meta">
+        <span class="pill">universe 50</span>
+        <span>2026-04-26 · KRW</span>
+      </div>
+    </header>
+    <main class="page">
+      <div class="mockup-banner">
+        <span>📐 mockup — /findings 발견 로그 (W0 누적 archive)</span>
+        <a href="index.html">← 인덱스</a>
+      </div>
+      <div style="padding: 8px 0 4px;">
+        <h1 style="font-size: 20px; font-weight: 600; letter-spacing: -0.02em; margin-bottom: 4px;">발견 로그</h1>
+        <div style="font-size: 12px; color: var(--text-secondary);">
+          매일 02:00 KST Gemma 4가 큐레이션한 시장 발견 누적 archive
+        </div>
+      </div>
+
+      <div class="filter-row">
+        <span class="dim" style="font-family:var(--font-mono); font-size:10px; align-self:center;">필터</span>
+        <button class="btn sm brand">전체</button>
+        <button class="btn sm">이상치 신호</button>
+        <button class="btn sm">구조적 패턴</button>
+        <button class="btn sm">전략 인사이트</button>
+        <span style="margin-left:auto; font-size:10px; font-family:var(--font-mono); color:var(--text-tertiary); align-self:center;">총 18건 · 6일</span>
+      </div>
+
+      <div class="day-section">
+        <div class="day-label">2026-04-26 (오늘) — 3건</div>
+        <div class="finding-row">
+          <span class="cat-tag ct-anom">이상치</span>
+          <div class="body">
+            <div class="headline">반도체 섹터, 1주 +3.4%로 universe 톱</div>
+            <div class="raw">+3.4% · 평균 대비 +2.1σ · 5종목</div>
+          </div>
+          <span class="ev">→ <a href="market.html" style="color:var(--brand)">[W2]</a></span>
+        </div>
+        <div class="finding-row">
+          <span class="cat-tag ct-struct">구조적</span>
+          <div class="body">
+            <div class="headline">금융 5종목 평균 상관 0.82, 분산 약함</div>
+            <div class="raw">ρ 0.82 · 클러스터 5종목 (KB·신한·하나·우리·DGB)</div>
+          </div>
+          <span class="ev">→ [A6]</span>
+        </div>
+        <div class="finding-row">
+          <span class="cat-tag ct-strat">전략</span>
+          <div class="body">
+            <div class="headline">모멘텀60D, 1Y 샤프 1.42로 톱</div>
+            <div class="raw">SHARPE 1.42 · MDD −18.0% · CAGR +24.5%</div>
+          </div>
+          <span class="ev">→ <a href="strategies.html" style="color:var(--brand)">[W5]</a></span>
+        </div>
+      </div>
+
+      <div class="day-section">
+        <div class="day-label">2026-04-25 — 3건</div>
+        <div class="finding-row">
+          <span class="cat-tag ct-anom">이상치</span>
+          <div class="body">
+            <div class="headline">건설 섹터 −3.2%, 1주 최저 — 4종목 모두 음수</div>
+            <div class="raw">건설 평균 −3.2% · 현대건설 −5.5% / GS건설 −3.2%</div>
+          </div>
+          <span class="ev">→ [W2]</span>
+        </div>
+        <div class="finding-row">
+          <span class="cat-tag ct-struct">구조적</span>
+          <div class="body">
+            <div class="headline">반도체 ↔ 2차전지 상관 0.68 (3M)</div>
+            <div class="raw">ρ 0.68 · 둘 다 외국인 순매수 영향권</div>
+          </div>
+          <span class="ev">→ [A6]</span>
+        </div>
+        <div class="finding-row">
+          <span class="cat-tag ct-strat">전략</span>
+          <div class="body">
+            <div class="headline">RSI 역추세, 건설 4종목에 시그널</div>
+            <div class="raw">평균 RSI 28 · 현대건설 RSI 22 가장 깊음</div>
+          </div>
+          <span class="ev">→ [A5]</span>
+        </div>
+      </div>
+
+      <div class="day-section">
+        <div class="day-label">2026-04-24 — 3건</div>
+        <div class="finding-row">
+          <span class="cat-tag ct-anom">이상치</span>
+          <div class="body">
+            <div class="headline">한미반도체 일간 +5.2%, z-score 3.4</div>
+            <div class="raw">동 섹터 평균 대비 ↑↑ · 거래량 평소 대비 2.8×</div>
+          </div>
+          <span class="ev">→ <a href="stock.html" style="color:var(--brand)">[A1]</a></span>
+        </div>
+        <div class="finding-row" style="opacity:0.7;">
+          <span class="cat-tag ct-struct">구조적</span>
+          <div class="body">
+            <div class="headline">엔터 5종목 분산 확대 — JYP +0.2% / 카카오 −1.1%</div>
+            <div class="raw">σ 1.4% (전주 0.6%)</div>
+          </div>
+          <span class="ev">→ [A6]</span>
+        </div>
+        <div class="finding-row" style="opacity:0.7;">
+          <span class="cat-tag ct-strat">전략</span>
+          <div class="body">
+            <div class="headline">저변동성 전략, 통신 3종목 모두 시그널</div>
+            <div class="raw">VOL 30D · KT 14% / SKT 15% / LGU+ 16%</div>
+          </div>
+          <span class="ev">→ [A5]</span>
+        </div>
+      </div>
+
+      <div style="margin-top:8px; padding:14px; background:var(--bg-surface-2); border:1px dashed var(--border-default); border-radius:6px; text-align:center; font-size:11px; color:var(--text-tertiary); font-family:var(--font-mono);">
+        … 4-23 / 4-22 / 4-21 (9건 더) — 스크롤
+      </div>
+
+      <div style="margin-top:16px; padding:12px 0; font-size:10px; font-family:var(--font-mono); color:var(--text-tertiary); text-align:center;">
+        ⚠ 본 정보는 투자 자문이 아닙니다 · Gemma 4 자동 큐레이션 · 시점 의존성
+      </div>
+    </main>
+  </div>
+</div>
+</body>
+</html>
