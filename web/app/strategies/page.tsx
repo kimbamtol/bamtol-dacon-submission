@@ -14,6 +14,8 @@ import {
   getSummary,
 } from "@/lib/backtest/results";
 import { isOk, type Trade, type EquityPoint } from "@/lib/backtest/types";
+import { computeRiskMetrics, type RiskMetrics } from "@/lib/backtest/risk-metrics";
+import { getMarketIndexSlice } from "@/lib/data/snapshot";
 import { StrategyCharts } from "./charts-client";
 import { StrategyChatPanel } from "./chat-panel";
 import { CustomBuilder } from "./custom-builder";
@@ -38,6 +40,28 @@ function fmtKrw(n: number): string {
   return n.toLocaleString("ko-KR", { maximumFractionDigits: 0 });
 }
 
+// 리스크 메트릭 모듈 캐시 — cached results.json 정적 → key별 1회 계산.
+// cache key에 generated_at 포함 → precompute 재실행 시 자동 무효화 (Codex R1 Q2).
+const RISK_CACHE = new Map<string, RiskMetrics>();
+function cachedRisk(
+  presetKey: string,
+  code: string,
+  curve: EquityPoint[],
+  generatedAt: string,
+): RiskMetrics {
+  const k = `${generatedAt}|${presetKey}|${code}`;
+  const hit = RISK_CACHE.get(k);
+  if (hit) return hit;
+  // 종목 시장에 맞는 벤치마크 (KOSDAQ 종목 → KOSDAQ).
+  const meta = findByCode(code);
+  const indices = getMarketIndexSlice("ALL");
+  const benchLabel = meta?.market === "KOSDAQ" ? "KOSDAQ" : "KOSPI";
+  const benchBars = benchLabel === "KOSDAQ" ? indices.kosdaq : indices.kospi;
+  const r = computeRiskMetrics(curve, benchBars, benchLabel);
+  RISK_CACHE.set(k, r);
+  return r;
+}
+
 export default async function StrategiesPage({ searchParams }: PageProps) {
   const summary = getSummary();
   const ranking = getRankingSorted("avg_sharpe");
@@ -51,6 +75,12 @@ export default async function StrategiesPage({ searchParams }: PageProps) {
     ? sp.code
     : okRows[0]?.code;
   const detail = presetKey && code ? getStrategyDetail(presetKey, code) : null;
+  // 리스크 메트릭 (web 후처리, vs KOSPI). cached results.json strategy_curve는 정적이라
+  // 모듈 레벨 캐시 안전. 첫 진입만 계산.
+  const risk: RiskMetrics | null =
+    detail && isOk(detail)
+      ? cachedRisk(presetKey!, code!, detail.equity_curve, summary.generated_at)
+      : null;
 
   const generatedDate = summary.generated_at.slice(0, 10);
 
@@ -258,10 +288,11 @@ export default async function StrategiesPage({ searchParams }: PageProps) {
         </section>
       )}
 
-      {detail && isOk(detail) && presetKey && code && (
+      {detail && isOk(detail) && presetKey && code && risk && (
         <DetailCard
           presetName={tableData?.preset?.name ?? presetKey}
           code={code}
+          risk={risk}
           detail={{
             equity_curve: detail.equity_curve,
             baseline_curve: detail.baseline_curve,
@@ -297,9 +328,11 @@ function DetailCard({
   presetName,
   code,
   detail,
+  risk,
 }: {
   presetName: string;
   code: string;
+  risk: RiskMetrics;
   detail: {
     equity_curve: EquityPoint[];
     baseline_curve: EquityPoint[];
@@ -382,6 +415,20 @@ function DetailCard({
           />
           <Metric label="초기 자본" value={`${fmtKrw(detail.initial_capital)} KRW`} />
           <Metric label="최종 자본" value={`${fmtKrw(detail.final_capital)} KRW`} />
+          <Metric
+            label={`VaR 95% (1일)`}
+            value={risk.var95 != null ? fmtPct(risk.var95) : "—"}
+            tone="neg"
+          />
+          <Metric
+            label={`Beta (vs ${risk.benchmark ?? "—"})`}
+            value={risk.beta != null ? fmtNum(risk.beta) : "—"}
+          />
+          <Metric
+            label={`시장보정 α (vs ${risk.benchmark ?? "—"})`}
+            value={risk.alphaJensen != null ? fmtPct(risk.alphaJensen) : "—"}
+            tone={risk.alphaJensen != null && risk.alphaJensen >= 0 ? "pos" : "neg"}
+          />
         </div>
       </section>
 

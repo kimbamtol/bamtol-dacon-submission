@@ -314,6 +314,20 @@ function BacktestingResult({
               <div><span className="dim">거래 건수</span> <span className="num">{strategy.totalTrades}건</span></div>
               <div><span className="dim">승률</span> <span className="num">{strategy.winRate != null ? fmtPct(strategy.winRate, 1) : "—"}</span></div>
               <div><span className="dim">최대 낙폭(MDD)</span> <span className="num neg">{strategy.maxDrawdown != null ? fmtPct(strategy.maxDrawdown) : "—"}</span></div>
+              <div title="하위 5% 일수익률 (Historical 1-day VaR)">
+                <span className="dim">VaR 95% (1일)</span>{" "}
+                <span className="num neg">{strategy.risk.var95 != null ? fmtPct(strategy.risk.var95) : "—"}</span>
+              </div>
+              <div title={`${strategy.risk.benchmark ?? "—"} 대비 변동성 — 1보다 크면 시장보다 변동`}>
+                <span className="dim">Beta (vs {strategy.risk.benchmark ?? "—"})</span>{" "}
+                <span className="num">{strategy.risk.beta != null ? strategy.risk.beta.toFixed(2) : "—"}</span>
+              </div>
+              <div title="시장 변동(Beta × 시장수익률)을 제거한 초과 수익. Jensen's α 단순화.">
+                <span className="dim">시장보정 α (vs {strategy.risk.benchmark ?? "—"})</span>{" "}
+                <span className={`num ${strategy.risk.alphaJensen != null && strategy.risk.alphaJensen >= 0 ? "pos" : "neg"}`}>
+                  {strategy.risk.alphaJensen != null ? fmtPct(strategy.risk.alphaJensen) : "—"}
+                </span>
+              </div>
               <div><span className="dim">최종 자본</span> <span className="num">{fmtKrw(strategy.finalCapital)} KRW</span></div>
               <div className="bt-cmp-hl">
                 <span className="dim">총 수익률</span>{" "}

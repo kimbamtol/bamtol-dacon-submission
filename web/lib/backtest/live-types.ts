@@ -70,6 +70,8 @@ export type StrategyResult = {
   maxDrawdown: number | null;
   /** 샤프 지수. */
   sharpeRatio: number | null;
+  /** 리스크 메트릭 (web 후처리, vs KOSPI). */
+  risk: import("./risk-metrics").RiskMetrics;
 };
 
 /** /api/backtest/run 응답. */

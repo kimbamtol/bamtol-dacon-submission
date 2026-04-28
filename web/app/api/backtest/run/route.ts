@@ -24,6 +24,8 @@ import {
   getStrategyLookback,
 } from "@/lib/backtest/live-adapter";
 import { computeBaseline } from "@/lib/backtest/baseline";
+import { computeRiskMetrics } from "@/lib/backtest/risk-metrics";
+import { getMarketIndexSlice } from "@/lib/data/snapshot";
 import type { BacktestResponse } from "@/lib/backtest/live-types";
 import type { Trade, EquityPoint } from "@/lib/backtest/types";
 import type { CustomStrategyDef } from "@/lib/strategy-tuning/spec";
@@ -339,6 +341,13 @@ export async function POST(req: NextRequest) {
   const baselineReturn = baseline.totalReturn;
   const alphaPp = (strategyReturn - baselineReturn) * 100;
 
+  // (e) 리스크 메트릭 (web 후처리, 종목 시장에 맞는 벤치마크)
+  // engine 변경 X — strategy_curve(전략) + KOSPI/KOSDAQ 일봉으로 lazy 계산.
+  const indices = getMarketIndexSlice("ALL");
+  const benchLabel = meta.market === "KOSDAQ" ? "KOSDAQ" : "KOSPI";
+  const benchBars = benchLabel === "KOSDAQ" ? indices.kosdaq : indices.kospi;
+  const risk = computeRiskMetrics(equityCurve, benchBars, benchLabel);
+
   const priceLine = inWindow.map((b) => ({
     time: b.date,
     value: b.close,
@@ -362,6 +371,7 @@ export async function POST(req: NextRequest) {
       winRate: Number.isFinite(engine.metrics.win_rate) ? engine.metrics.win_rate : null,
       maxDrawdown: Number.isFinite(engine.metrics.max_drawdown) ? engine.metrics.max_drawdown : null,
       sharpeRatio: Number.isFinite(engine.metrics.sharpe_ratio) ? engine.metrics.sharpe_ratio : null,
+      risk,
     },
     baseline,
     alphaPp,
