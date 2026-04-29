@@ -19,8 +19,21 @@ import { describeDef } from "@/lib/strategy-tuning/lookup";
 import type { BacktestResponse } from "@/lib/backtest/live-types";
 import { BacktestingChart } from "./chart-client";
 
+export type AssetClassOption = {
+  id: "korea-equity" | "us-equity" | "fx";
+  displayName: string;
+  currency: "KRW" | "USD";
+  currencySymbol: string;
+  feeLabel: string;
+  disclaimer: string;
+  /** 자산군 데이터 가용 윈도우. UI form min/max에 사용. */
+  availableFrom: string | null;
+  availableTo: string | null;
+  codes: { code: string; name: string; market: string }[];
+};
+
 type Props = {
-  codes: { code: string; name: string }[];
+  options: AssetClassOption[];
 };
 
 function todayISO(): string {
@@ -42,24 +55,60 @@ function fmtPp(n: number, frac = 2): string {
   const sign = n > 0 ? "+" : n < 0 ? "−" : "";
   return `${sign}${Math.abs(n).toFixed(frac)}%p`;
 }
-function fmtKrw(n: number): string {
+function fmtMoney(n: number, symbol = "₩"): string {
   if (!Number.isFinite(n)) return "—";
-  return n.toLocaleString("ko-KR", { maximumFractionDigits: 0 });
+  return `${symbol}${n.toLocaleString("ko-KR", { maximumFractionDigits: 0 })}`;
 }
 
 const DEFAULT_END = todayISO();
 const DEFAULT_START = shiftDays(DEFAULT_END, -365);
-const DEFAULT_CAPITAL = 100_000_000; // 1억 — 시연 임팩트
+const KRW_DEFAULT_CAPITAL = 100_000_000; // 1억
+const USD_DEFAULT_CAPITAL = 100_000; // 10만 달러
 
-export function BacktestingClient({ codes }: Props) {
+export function BacktestingClient({ options }: Props) {
   const customs = useCustomStrategies();
+
+  // 자산군 select — 한국주식 default. fx는 universe 비어있어 disable.
+  const enabledOptions = useMemo(
+    () => options.filter((o) => o.codes.length > 0),
+    [options],
+  );
+  const [assetClass, setAssetClass] = useState<AssetClassOption["id"]>(
+    enabledOptions[0]?.id ?? "korea-equity",
+  );
+  const currentOption = useMemo(
+    () => options.find((o) => o.id === assetClass) ?? options[0],
+    [options, assetClass],
+  );
+  const codes = currentOption?.codes ?? [];
 
   const [code, setCode] = useState<string>(codes[0]?.code ?? "");
   const [stratId, setStratId] = useState<string>("");
   const [startDate, setStartDate] = useState(DEFAULT_START);
   const [endDate, setEndDate] = useState(DEFAULT_END);
-  const [capital, setCapital] = useState(DEFAULT_CAPITAL);
+  const [capital, setCapital] = useState(KRW_DEFAULT_CAPITAL);
   const [running, setRunning] = useState(false);
+
+  // 자산군 변경 시 종목 + capital + 날짜 윈도우 갱신.
+  useEffect(() => {
+    if (codes.length === 0) return;
+    if (!codes.some((c) => c.code === code)) {
+      setCode(codes[0].code);
+    }
+    setCapital(currentOption?.currency === "USD" ? USD_DEFAULT_CAPITAL : KRW_DEFAULT_CAPITAL);
+    // 가용 윈도우로 날짜 clamp — US CSV는 좁은 범위 (~1Y).
+    const af = currentOption?.availableFrom;
+    const at = currentOption?.availableTo;
+    if (at) {
+      setEndDate(at);
+      // 시작은 종료 1Y 전 (가능한 한)
+      const fallbackStart = shiftDays(at, -365);
+      const newStart = af && fallbackStart < af ? af : fallbackStart;
+      setStartDate(newStart);
+    }
+    hasAutoRun.current = false; // 자산군 바뀌면 자동 실행 다시.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [assetClass]);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<Extract<BacktestResponse, { ok: true }> | null>(
     null,
@@ -104,6 +153,7 @@ export function BacktestingClient({ codes }: Props) {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          assetClass,
           code,
           def: selectedStrat.def,
           startDate,
@@ -146,13 +196,29 @@ export function BacktestingClient({ codes }: Props) {
           <div className="card-meta strategies-meta">
             <span className="cached-badge live-badge" title="StockNote engine 실시간 호출">live</span>
             <span>·</span>
-            <span>내가 만든 전략을 임의 종목·기간·자본으로 즉시 검증</span>
+            <span>{currentOption?.displayName} · 통화 {currentOption?.currency} · {currentOption?.feeLabel}</span>
           </div>
         </div>
 
         <div className="backtesting-form">
           <label className="bt-field">
-            <span className="bt-field-label dim">종목</span>
+            <span className="bt-field-label dim">자산군</span>
+            <select
+              className="bt-input"
+              value={assetClass}
+              onChange={(e) => setAssetClass(e.target.value as AssetClassOption["id"])}
+            >
+              {options.map((o) => (
+                <option key={o.id} value={o.id} disabled={o.codes.length === 0}>
+                  {o.displayName}
+                  {o.codes.length === 0 ? " (준비 중)" : ""}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          <label className="bt-field">
+            <span className="bt-field-label dim">종목 ({codes.length})</span>
             <select
               className="bt-input"
               value={code}
@@ -208,9 +274,15 @@ export function BacktestingClient({ codes }: Props) {
               type="date"
               className="bt-input"
               value={startDate}
+              min={currentOption?.availableFrom ?? undefined}
               max={endDate}
               onChange={(e) => setStartDate(e.target.value)}
             />
+            {currentOption?.availableFrom && (
+              <span className="bt-field-hint dim">
+                가용 {currentOption.availableFrom} ~ {currentOption.availableTo}
+              </span>
+            )}
           </label>
 
           <label className="bt-field">
@@ -220,18 +292,18 @@ export function BacktestingClient({ codes }: Props) {
               className="bt-input"
               value={endDate}
               min={startDate}
-              max={DEFAULT_END}
+              max={currentOption?.availableTo ?? DEFAULT_END}
               onChange={(e) => setEndDate(e.target.value)}
             />
           </label>
 
           <label className="bt-field">
-            <span className="bt-field-label dim">초기 자본 (KRW)</span>
+            <span className="bt-field-label dim">초기 자본 ({currentOption?.currency ?? "—"})</span>
             <input
               type="number"
               className="bt-input"
-              step={100000}
-              min={100000}
+              step={currentOption?.currency === "USD" ? 1000 : 100000}
+              min={currentOption?.currency === "USD" ? 1000 : 100000}
               value={capital}
               onChange={(e) => setCapital(Number(e.target.value) || 0)}
             />
@@ -252,6 +324,11 @@ export function BacktestingClient({ codes }: Props) {
             ⚠ {error}
           </div>
         )}
+        {currentOption?.disclaimer && (
+          <div className="bt-disclaimer dim">
+            <strong>데이터 출처</strong> · {currentOption.disclaimer}
+          </div>
+        )}
       </section>
 
       {result && <BacktestingResult result={result} />}
@@ -264,8 +341,27 @@ function BacktestingResult({
 }: {
   result: Extract<BacktestResponse, { ok: true }>;
 }) {
-  const { strategy, baseline, alphaPp, code, stockName, startDate, endDate, initialCapital, strategyName, barsCount, forceLiquidated } = result;
+  const {
+    strategy,
+    baseline,
+    alphaPp,
+    code,
+    stockName,
+    startDate,
+    endDate,
+    initialCapital,
+    strategyName,
+    barsCount,
+    forceLiquidated,
+    currency,
+    currencySymbol,
+    assetClassLabel,
+    feeLabel,
+    benchmarkLabel,
+  } = result;
   const stratWin = alphaPp > 0;
+  const $ = currencySymbol;
+  const fmt = (n: number) => fmtMoney(n, $);
 
   return (
     <>
@@ -275,7 +371,7 @@ function BacktestingResult({
             <span className="widget-id">CMP</span>금액 비교 (baseline vs 내 전략)
           </div>
           <div className="card-meta">
-            {stockName} ({code}) · {startDate} ~ {endDate} · 초기 {fmtKrw(initialCapital)} KRW · {barsCount} 거래일
+            {stockName} ({code}) · {startDate} ~ {endDate} · 초기 {fmt(initialCapital)} ({currency}) · {barsCount} 거래일 · {assetClassLabel}
             {forceLiquidated && (
               <>
                 <span> · </span>
@@ -291,13 +387,13 @@ function BacktestingResult({
           <div className="bt-cmp-col bt-cmp-baseline">
             <div className="bt-cmp-head dim">기준선 (단순 매수·보유)</div>
             <div className="bt-cmp-sub dim">
-              시작일 close 매수 → 종료일 close 매도 · 수수료 0.015% / 매도세 0.18% 반영
+              시작일 close 매수 → 종료일 close 매도 · {feeLabel}
             </div>
             <div className="bt-cmp-rows">
-              <div><span className="dim">매수가</span> <span className="num">{fmtKrw(baseline.buyPrice)}</span></div>
-              <div><span className="dim">매도가</span> <span className="num">{fmtKrw(baseline.sellPrice)}</span></div>
+              <div><span className="dim">매수가</span> <span className="num">{fmt(baseline.buyPrice)}</span></div>
+              <div><span className="dim">매도가</span> <span className="num">{fmt(baseline.sellPrice)}</span></div>
               <div><span className="dim">매수 주수</span> <span className="num">{baseline.shares}주</span></div>
-              <div><span className="dim">최종 자본</span> <span className="num">{fmtKrw(baseline.finalCapital)} KRW</span></div>
+              <div><span className="dim">최종 자본</span> <span className="num">{fmt(baseline.finalCapital)}</span></div>
               <div className="bt-cmp-hl">
                 <span className="dim">총 수익률</span>{" "}
                 <span className={`num ${baseline.totalReturn >= 0 ? "pos" : "neg"}`}>
@@ -328,7 +424,7 @@ function BacktestingResult({
                   {strategy.risk.alphaJensen != null ? fmtPct(strategy.risk.alphaJensen) : "—"}
                 </span>
               </div>
-              <div><span className="dim">최종 자본</span> <span className="num">{fmtKrw(strategy.finalCapital)} KRW</span></div>
+              <div><span className="dim">최종 자본</span> <span className="num">{fmt(strategy.finalCapital)}</span></div>
               <div className="bt-cmp-hl">
                 <span className="dim">총 수익률</span>{" "}
                 <span className={`num ${strategy.totalReturn >= 0 ? "pos" : "neg"}`}>
@@ -414,15 +510,15 @@ function BacktestingResult({
                       {t.side === "BUY" ? "매수" : "매도"}
                     </span>
                     <span className="num" style={{ textAlign: "right" }}>{t.quantity}</span>
-                    <span className="num" style={{ textAlign: "right" }}>{fmtKrw(t.price)}</span>
+                    <span className="num" style={{ textAlign: "right" }}>{fmt(t.price)}</span>
                     <span
                       className={`num ${plCls}`}
                       style={{ textAlign: "right", fontWeight: plPct != null ? 600 : 400 }}
                     >
                       {plText}
                     </span>
-                    <span className="num dim" style={{ textAlign: "right" }}>{fmtKrw(t.commission)}</span>
-                    <span className="num dim" style={{ textAlign: "right" }}>{fmtKrw(t.tax)}</span>
+                    <span className="num dim" style={{ textAlign: "right" }}>{fmt(t.commission)}</span>
+                    <span className="num dim" style={{ textAlign: "right" }}>{fmt(t.tax)}</span>
                   </div>
                 );
               });

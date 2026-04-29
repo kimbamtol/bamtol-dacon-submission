@@ -15,36 +15,42 @@
 
 import type { BaselineResult } from "./live-types";
 
-const COMMISSION_RATE = 0.00015;
-const TAX_RATE = 0.0018;
+/** 한국 KIS 기본 — 어댑터 안 받을 때 fallback. */
+const DEFAULT_COMMISSION_RATE = 0.00015;
+const DEFAULT_TAX_RATE = 0.0018;
 
 export type BaselineInput = {
-  /** 초기 자본 (KRW). */
+  /** 초기 자본 (자산군 통화). */
   initialCapital: number;
   /** 시작일 close. */
   buyPrice: number;
   /** 종료일 close. */
   sellPrice: number;
+  /** 자산군별 수수료/세금 (어댑터에서 주입). 미지정시 한국 KIS 기본. */
+  commissionRate?: number;
+  taxRate?: number;
 };
 
 export function computeBaseline({
   initialCapital,
   buyPrice,
   sellPrice,
+  commissionRate = DEFAULT_COMMISSION_RATE,
+  taxRate = DEFAULT_TAX_RATE,
 }: BaselineInput): BaselineResult {
   // 매수 가능 최대 주수 = floor(K / (P0 * (1 + commission)))
   // ↳ 1주당 실비용 = 가격 + 수수료. 잔돈 발생.
-  const grossPerShare = buyPrice * (1 + COMMISSION_RATE);
+  const grossPerShare = buyPrice * (1 + commissionRate);
   const shares = Math.floor(initialCapital / grossPerShare);
 
   const buyAmount = shares * buyPrice;
-  const buyCommission = buyAmount * COMMISSION_RATE;
+  const buyCommission = buyAmount * commissionRate;
   const buyCost = buyAmount + buyCommission;
   const residualCash = initialCapital - buyCost;
 
   const sellAmount = shares * sellPrice;
-  const sellCommission = sellAmount * COMMISSION_RATE;
-  const sellTax = sellAmount * TAX_RATE;
+  const sellCommission = sellAmount * commissionRate;
+  const sellTax = sellAmount * taxRate;
   const sellNet = sellAmount - sellCommission - sellTax;
 
   const finalCapital = sellNet + residualCash;

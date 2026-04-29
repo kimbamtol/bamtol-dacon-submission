@@ -11,13 +11,33 @@
  *   - /backtesting: 임의 입력 라이브 평가 (내가 만든 전략 우선)
  */
 
-import { UNIVERSE } from "@/lib/routing/universe";
-import { BacktestingClient } from "./client";
+import { listAdapters } from "@/lib/data/adapters/registry";
+import { BacktestingClient, type AssetClassOption } from "./client";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
-export default function BacktestingPage() {
-  const codes = UNIVERSE.map((u) => ({ code: u.code, name: u.name }));
-  return <BacktestingClient codes={codes} />;
+export default async function BacktestingPage() {
+  // 모든 자산군의 universe + 메타를 server에서 한 번에 fetch.
+  const adapters = listAdapters();
+  const options: AssetClassOption[] = await Promise.all(
+    adapters.map(async (a) => {
+      const [universe, range] = await Promise.all([
+        a.listUniverse(),
+        a.getAvailableRange().catch(() => ({ from: null, to: null })),
+      ]);
+      return {
+        id: a.id,
+        displayName: a.displayName,
+        currency: a.currency,
+        currencySymbol: a.currencySymbol,
+        feeLabel: a.feeProfile.label,
+        disclaimer: a.disclaimer,
+        availableFrom: range.from,
+        availableTo: range.to,
+        codes: universe.map((u) => ({ code: u.code, name: u.name, market: u.market })),
+      };
+    }),
+  );
+  return <BacktestingClient options={options} />;
 }

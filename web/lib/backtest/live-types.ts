@@ -78,6 +78,16 @@ export type StrategyResult = {
 export type BacktestResponse =
   | {
       ok: true;
+      assetClass: "korea-equity" | "us-equity" | "fx";
+      /** 자산군 통화 (KRW / USD). 모든 KPI/차트 표기에 사용. */
+      currency: "KRW" | "USD";
+      currencySymbol: string;
+      /** 자산군 표시명 (UI 헤더). */
+      assetClassLabel: string;
+      /** 사용 수수료/세금 라벨 (예: "KIS 0.015% / 매도세 0.18%"). */
+      feeLabel: string;
+      /** 벤치마크 표시명 (예: "KOSPI 종합지수" / "S&P 500 지수"). */
+      benchmarkLabel: string;
       code: string;
       stockName: string;
       startDate: string;

@@ -15,8 +15,6 @@
 
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
-import { findByCode, UNIVERSE } from "@/lib/routing/universe";
-import { fetchOhlcvByCode } from "@/lib/data/db";
 import {
   specToEnginePayload,
   ENGINE_BASE_URL,
@@ -25,7 +23,8 @@ import {
 } from "@/lib/backtest/live-adapter";
 import { computeBaseline } from "@/lib/backtest/baseline";
 import { computeRiskMetrics } from "@/lib/backtest/risk-metrics";
-import { getMarketIndexSlice } from "@/lib/data/snapshot";
+import { getAdapter, DEFAULT_ADAPTER_ID } from "@/lib/data/adapters/registry";
+import type { AdapterId } from "@/lib/data/adapters/types";
 import type { BacktestResponse } from "@/lib/backtest/live-types";
 import type { Trade, EquityPoint } from "@/lib/backtest/types";
 import type { CustomStrategyDef } from "@/lib/strategy-tuning/spec";
@@ -37,12 +36,16 @@ const MIN_BARS = 30;
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 type Body = {
+  /** 자산군 — 미지정 시 한국 주식. */
+  assetClass?: AdapterId;
   code?: string;
   def?: CustomStrategyDef;
   startDate?: string;
   endDate?: string;
   initialCapital?: number;
 };
+
+const VALID_ADAPTERS: ReadonlySet<AdapterId> = new Set(["korea-equity", "us-equity"]);
 
 function bad(userMessage: string, error = "bad_request", status = 400) {
   return NextResponse.json<BacktestResponse>(
@@ -59,11 +62,17 @@ export async function POST(req: NextRequest) {
     return bad("요청 본문이 올바른 JSON이 아닙니다.");
   }
 
-  // 1. 입력 검증
+  // 1. 입력 검증 — 자산군 선택 → 어댑터로 universe 검증.
+  const assetClass: AdapterId =
+    typeof body.assetClass === "string" && VALID_ADAPTERS.has(body.assetClass as AdapterId)
+      ? (body.assetClass as AdapterId)
+      : DEFAULT_ADAPTER_ID;
+  const adapter = getAdapter(assetClass);
   const code = typeof body.code === "string" ? body.code : "";
-  const meta = findByCode(code);
+  const universe = await adapter.listUniverse();
+  const meta = universe.find((u) => u.code === code);
   if (!meta) {
-    return bad("선정 50종목에 포함된 종목만 백테스트할 수 있습니다.");
+    return bad(`해당 자산군(${adapter.displayName}) universe에 없는 종목입니다.`);
   }
 
   if (!body.def || typeof body.def !== "object") {
@@ -100,14 +109,16 @@ export async function POST(req: NextRequest) {
     return bad("초기 자본은 1조원 이하로 입력해주세요.");
   }
 
-  // 2. OHLCV fetch (1D, 종료일까지. indicator warmup 위해 시작 전 bars도 함께 가져온다)
-  let allBars: Awaited<ReturnType<typeof fetchOhlcvByCode>>;
+  // 2. OHLCV fetch — 어댑터 사용 (한국=DB, 미국=정적 CSV).
+  // 어댑터에 충분히 넓은 fromDate를 주어 indicator warmup 봉도 받는다.
+  const earlyFromDate = (() => {
+    const d = new Date(`${startDate}T00:00:00Z`);
+    d.setUTCDate(d.getUTCDate() - 365);
+    return d.toISOString().slice(0, 10);
+  })();
+  let allBars: Awaited<ReturnType<typeof adapter.getDailyOhlcv>>;
   try {
-    // to = endDate (해당일 포함). limit은 충분히 (5000=약 20년).
-    allBars = await fetchOhlcvByCode(code, "1D", {
-      to: new Date(`${endDate}T23:59:59Z`),
-      limit: 5000,
-    });
+    allBars = await adapter.getDailyOhlcv(code, earlyFromDate, endDate);
   } catch (e) {
     return bad(
       "가격 데이터 로드에 실패했습니다. 잠시 후 다시 시도해주세요.",
@@ -119,7 +130,6 @@ export async function POST(req: NextRequest) {
     return bad("해당 종목의 가격 데이터가 없습니다.");
   }
 
-  // 1D 봉의 timestamp는 Date — 'YYYY-MM-DD'로 정규화해 윈도우 비교.
   // OHLCV 숫자 검증: NaN/Infinity/음수 발견 시 즉시 거부 (engine payload 깨짐 방지).
   const dated: { date: string; open: number; high: number; low: number; close: number; volume: number }[] = [];
   for (const b of allBars) {
@@ -136,14 +146,7 @@ export async function POST(req: NextRequest) {
     ) {
       return bad("가격 데이터에 비정상 값이 포함되어 있습니다. 다른 종목/기간을 선택해주세요.");
     }
-    dated.push({
-      date: b.timestamp.toISOString().slice(0, 10),
-      open: b.open,
-      high: b.high,
-      low: b.low,
-      close: b.close,
-      volume: b.volume,
-    });
+    dated.push(b);
   }
   const inWindow = dated.filter((b) => b.date >= startDate && b.date <= endDate);
   if (inWindow.length < MIN_BARS) {
@@ -155,11 +158,14 @@ export async function POST(req: NextRequest) {
   const buyBar = inWindow[0];
   const sellBar = inWindow[inWindow.length - 1];
 
-  // 3. baseline 계산 — 시작일 close 매수 → 종료일 close 매도
+  // 3. baseline 계산 — 어댑터 fee profile 사용.
+  const fees = adapter.feeProfile;
   const baseline = computeBaseline({
     initialCapital,
     buyPrice: buyBar.close,
     sellPrice: sellBar.close,
+    commissionRate: fees.commissionRate,
+    taxRate: fees.taxRate,
   });
   // baseline 일별 곡선 — 시각 비교용. 매일 평가 = shares × close + 잔여현금.
   // 마지막 봉만 매도 net 반영 → finalCapital과 정확히 일치.
@@ -205,6 +211,10 @@ export async function POST(req: NextRequest) {
     end_date: endDate,
     price_data: { [code]: enginePriceData },
     user_overrides: payload.user_overrides,
+    // 자산군별 수수료/세금/슬리피지 (engine BacktestConfig). 한국 외 자산군 정확도 ↑.
+    commission_rate: fees.commissionRate,
+    tax_rate: fees.taxRate,
+    slippage_ticks: fees.slippageTicks,
   };
 
   let engineRes: Response;
@@ -341,11 +351,15 @@ export async function POST(req: NextRequest) {
   const baselineReturn = baseline.totalReturn;
   const alphaPp = (strategyReturn - baselineReturn) * 100;
 
-  // (e) 리스크 메트릭 (web 후처리, 종목 시장에 맞는 벤치마크)
-  // engine 변경 X — strategy_curve(전략) + KOSPI/KOSDAQ 일봉으로 lazy 계산.
-  const indices = getMarketIndexSlice("ALL");
-  const benchLabel = meta.market === "KOSDAQ" ? "KOSDAQ" : "KOSPI";
-  const benchBars = benchLabel === "KOSDAQ" ? indices.kosdaq : indices.kospi;
+  // (e) 리스크 메트릭 — 어댑터의 default benchmark.
+  // 한국주식: KOSPI (또는 KOSDAQ 종목은 KOSDAQ), 미국주식: S&P 500.
+  let benchId = adapter.defaultBenchmark.id;
+  let benchLabel = adapter.defaultBenchmark.displayName;
+  if (assetClass === "korea-equity" && meta.market === "KOSDAQ") {
+    benchId = "KOSDAQ";
+    benchLabel = "KOSDAQ 종합지수";
+  }
+  const benchBars = await adapter.getBenchmarkBars(benchId);
   const risk = computeRiskMetrics(equityCurve, benchBars, benchLabel);
 
   const priceLine = inWindow.map((b) => ({
@@ -355,6 +369,12 @@ export async function POST(req: NextRequest) {
 
   const ok: BacktestResponse = {
     ok: true,
+    assetClass,
+    currency: adapter.currency,
+    currencySymbol: adapter.currencySymbol,
+    assetClassLabel: adapter.displayName,
+    feeLabel: fees.label,
+    benchmarkLabel: benchLabel,
     code,
     stockName: meta.name,
     startDate,

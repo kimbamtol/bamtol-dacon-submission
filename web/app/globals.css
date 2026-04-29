@@ -4297,3 +4297,12 @@ main.dashboard.my-grid,
 @media (max-width: 600px) {
   .anomaly-grid { grid-template-columns: 1fr; }
 }
+.bt-disclaimer {
+  margin-top: 8px;
+  padding: 8px 10px;
+  font-size: 11px;
+  background: #fbfcfe;
+  border: 1px dashed #dde2ec;
+  border-radius: 5px;
+  line-height: 1.5;
+}

@@ -25,7 +25,7 @@ export type RiskMetrics = {
   /** Jensen's α (단순화) — strategy_total - beta × benchmark_total. */
   alphaJensen: number | null;
   /** 사용된 벤치마크 라벨 (UI 표기). */
-  benchmark: "KOSPI" | "KOSDAQ" | null;
+  benchmark: string | null;
   /** 정렬 후 사용된 봉 수 (신뢰도 표기용). */
   alignedBars: number;
 };
@@ -100,7 +100,7 @@ export type BenchmarkBars = readonly { date: string; close: number }[];
 export function computeRiskMetrics(
   strategyCurve: Curve,
   benchmark: BenchmarkBars,
-  benchmarkLabel: "KOSPI" | "KOSDAQ" = "KOSPI",
+  benchmarkLabel: string = "KOSPI",
 ): RiskMetrics {
   if (!strategyCurve || strategyCurve.length < MIN_BARS) return EMPTY_RISK;
   if (!benchmark || benchmark.length < MIN_BARS) return EMPTY_RISK;
