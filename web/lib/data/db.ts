@@ -62,7 +62,8 @@ export async function fetchOhlcvByCode(
     params.push(opts.to);
     conds.push(`p.timestamp <= $${params.length}`);
   }
-  const limit = opts.limit && opts.limit > 0 ? Math.min(opts.limit, 5000) : 1500;
+  // 1Y 5m이 종목당 ~19,500봉 → 안전 cap 50,000.
+  const limit = opts.limit && opts.limit > 0 ? Math.min(opts.limit, 50000) : 1500;
   params.push(limit);
 
   const sql = `

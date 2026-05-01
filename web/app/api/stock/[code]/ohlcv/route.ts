@@ -21,6 +21,7 @@ import type { NextRequest } from "next/server";
 import { findByCode } from "@/lib/routing/universe";
 import { fetchOhlcvByCode, type DbInterval } from "@/lib/data/db";
 import { getOhlcvSlice } from "@/lib/data/snapshot";
+import { lookupStockMeta } from "@/lib/data/stock-meta";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -63,7 +64,9 @@ export async function GET(
   ctx: RouteContext<"/api/stock/[code]/ohlcv">,
 ) {
   const { code } = await ctx.params;
-  const meta = findByCode(code);
+  // KR universe(50종) → DB stocks(US/Crypto 등) 순으로 lookup.
+  const krMeta = findByCode(code);
+  const meta = krMeta ?? (await lookupStockMeta(code).catch(() => null));
   if (!meta) {
     return NextResponse.json(
       { error: "unknown_code", code },
@@ -86,7 +89,19 @@ export async function GET(
   }
 
   const limitRaw = Number(url.searchParams.get("limit") ?? "");
-  const limit = Number.isFinite(limitRaw) && limitRaw > 0 ? limitRaw : undefined;
+  // 인터벌별 default — 1Y full 적재량을 반영. 명시 limit이 있으면 그대로.
+  const DEFAULT_LIMIT_BY_INTERVAL: Record<Interval, number> = {
+    "1m":  30000,
+    "5m":  25000,  // 1Y intraday full
+    "30m": 5000,
+    "1h":  3000,
+    "1D":  500,
+    "1W":  200,
+    "1MO": 100,
+  };
+  const limit = Number.isFinite(limitRaw) && limitRaw > 0
+    ? limitRaw
+    : DEFAULT_LIMIT_BY_INTERVAL[interval];
 
   // 1순위: DB
   let bars: Bar[] = [];
