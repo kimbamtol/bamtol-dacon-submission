@@ -3,14 +3,11 @@
  *
  * 모듈 로드 시 1회 합성 (synthetic.ts) 후 메모리 보관. period 코드별 슬라이싱 헬퍼 제공.
  *
- * Server-only — `lib/data/snapshot.ts`는 클라이언트 번들에 들어가면 안 됨.
- * Next.js 16 App Router에서는 API route handler / server component에서만 import.
+ * Server-only — `import "server-only"` 가드. 클라이언트 번들에 실수로 포함되면
+ * 빌드가 즉시 실패. (개선리스트 #4)
  */
 
-// SERVER-ONLY: 본 모듈은 server (route handler / server component) 에서만 호출.
-// `lib/data/synthetic`이 50종목·252일 OHLCV를 메모리 보관하므로 클라이언트 번들에
-// 들어가면 안 된다. 시연 단계라 `server-only` 패키지 강제 가드는 미설치 — 주석으로만.
-
+import "server-only";
 import {
   generateMarketIndex,
   generateUniverseOhlcv,
