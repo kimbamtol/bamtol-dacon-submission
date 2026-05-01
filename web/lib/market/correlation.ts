@@ -101,6 +101,12 @@ export async function getCorrelationMatrix(force = false): Promise<CorrelationMa
   }
 }
 
+/** 캐시 무효화 — ingest timer ExecStartPost가 호출. pending도 함께 클리어해 stale write 회피. */
+export function invalidateCorrelationCache(): void {
+  cached = null;
+  pending = null;
+}
+
 async function computeCorrelationMatrix(): Promise<CorrelationMatrix> {
 
   // 정렬: 섹터 → 이름. 동일 섹터 내에서 알파벳/한글 자연순.

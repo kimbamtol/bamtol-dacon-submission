@@ -45,6 +45,12 @@ export async function getAnomalies(force = false): Promise<AnomaliesResult> {
   }
 }
 
+/** 캐시 무효화 — ingest timer ExecStartPost가 호출. pending도 함께 클리어해 stale write 회피. */
+export function invalidateAnomaliesCache(): void {
+  cached = null;
+  pending = null;
+}
+
 async function compute(): Promise<AnomaliesResult> {
   const ohlcv = await getUniverseDailyOhlcv();
   const indices = getMarketIndexSlice("ALL");

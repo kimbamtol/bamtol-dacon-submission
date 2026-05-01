@@ -52,6 +52,12 @@ export async function getUniverseDailyOhlcv(
   }
 }
 
+/** 캐시 무효화 — ingest timer ExecStartPost가 호출. pending도 함께 클리어해 stale write 회피. */
+export function invalidateUniverseCache(): void {
+  cached = null;
+  pending = null;
+}
+
 async function compute(): Promise<UniverseOhlcv> {
   const since = new Date();
   since.setUTCDate(since.getUTCDate() - 380);
