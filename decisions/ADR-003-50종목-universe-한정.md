@@ -1,8 +1,10 @@
 # ADR-003 — 50종목 universe 한정
 
-- **상태**: Accepted
+- **상태**: Partial superseded by ADR-009 (2026-05-01)
 - **일자**: 2026-04-26
-- **관련 문서**: `glossary.md`, `WIDGETS.md`
+- **관련 문서**: `glossary.md`, `WIDGETS.md`, `decisions/ADR-009-멀티마켓-시각화-universe-확장.md`
+
+> **2026-05-01 갱신 노트.** 본 ADR의 결정은 **분석 universe**(상관관계/이상징후/사전 계산 백테스트/AI 라우터)에 대해 그대로 유효하다. **표시 universe**(시각화 페이지에서 사용자가 볼 수 있는 종목 범위)는 ADR-009에 의해 KR 50 + US 50 + Crypto 4(PoC ~104종)로 확장됐다. 두 축의 트레이드오프가 다르다는 점을 ADR-009에서 명시.
 
 ## 컨텍스트
 
