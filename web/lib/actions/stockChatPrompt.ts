@@ -18,6 +18,7 @@ import { buildUniverseList } from "./_universe-list";
 import { buildActionGuide, type Timeframe } from "./schema";
 import type { IndicatorId } from "@/lib/indicators/registry";
 import type { Material } from "@/lib/material/readability";
+import type { Currency } from "@/lib/data/stock-meta";
 
 export type StockChatMessage = {
   role: "user" | "assistant";
@@ -29,6 +30,8 @@ export type StockChatContext = {
   name: string;
   sector: string;
   market?: string;
+  /** native 통화 — KRW(한국)면 KR universe 50종 한정 규칙, USD(미국·코인)면 단일 종목 한정 규칙. */
+  currency: Currency;
   timeframe: Timeframe;
   activeIndicators: IndicatorId[];
   /** 최근 종가 등 선택적 시장 메타. */
@@ -49,8 +52,8 @@ export type StockChatPromptArgs = {
   material?: Material | null;
 };
 
-const SYSTEM_BASE = [
-  "당신은 한국 주식 선정 50종목 한정 종목 코파일럿이다.",
+const SYSTEM_BASE_COMMON = [
+  "당신은 종목 코파일럿(튜터)이다.",
   "사용자가 보고 있는 종목 1개에 대해 멀티턴 질의에 답한다.",
   "",
   "[규칙 — 본문]",
@@ -62,14 +65,35 @@ const SYSTEM_BASE = [
   "- 답변 코드펜스(```), <think> 태그 금지",
   "",
   "[규칙 — 데이터 한계]",
-  "- 선정 50종목 외 종목·지수·섹터·해외 자산은 응답할 수 없다 — 정중 거부 + 안내.",
-  "- 데이터는 KIS 1년치 일·분봉. 실시간 X.",
+  "- 데이터는 KIS·외부 ingest 1년치 일·분봉. 실시간 X.",
   "- r_f=0%, 거래비용=0% 가정.",
+].join("\n");
+
+/** KR(KRW) — 선정 50종목 한정 규칙 + universe list. */
+const SCOPE_KR = [
+  "[규칙 — 종목 범위 (한국 자산)]",
+  "- 한국 주식 선정 50종목 외 종목·지수·섹터·해외 자산은 응답할 수 없다 — 정중 거부 + 안내.",
   "",
   "[톤]",
   "- 진단·균형 — 강·약점 양면 + 선정 50종목 내 위치",
   "- 짧고 단호. 2~3 단락 이상 길게 늘리지 말 것.",
 ].join("\n");
+
+/** USD(미국·코인) — 단일 종목 한정 규칙. KR universe list 미부착. */
+const SCOPE_USD = [
+  "[규칙 — 종목 범위 (미국·암호화폐 자산)]",
+  "- 본 응답은 사용자가 보고 있는 현재 종목 1개에 한정. 다른 미국·한국·코인 종목 또는 시장 전반 매크로 발언 금지.",
+  "- 한국 universe(50종) 비교가 필요한 경우 '시연 데모는 한국 50종 중심이며, 본 종목은 자산군 어댑터 PoC' 한 줄 안내 후 단일 종목으로 회귀.",
+  "- 거래시간·환율·결제·세제 등 자산군 운영 디테일은 단정 답변 금지 — 일반 원칙 수준만 서술.",
+  "",
+  "[톤]",
+  "- 진단·균형 — 강·약점 양면. 이 종목의 1년 흐름 + 활성 보조지표 해석 중심.",
+  "- 짧고 단호. 2~3 단락 이상 길게 늘리지 말 것.",
+].join("\n");
+
+function systemBase(currency: Currency): string {
+  return [SYSTEM_BASE_COMMON, "", currency === "KRW" ? SCOPE_KR : SCOPE_USD].join("\n");
+}
 
 export type BuiltPrompt = {
   system: string;
@@ -93,13 +117,17 @@ function sanitize(text: string): string {
 function ctxBlock(ctx: StockChatContext): string {
   const lines = [
     `[현재 컨텍스트]`,
-    `- 종목: ${ctx.name} (${ctx.code}) · 섹터: ${ctx.sector}${ctx.market ? ` · 시장: ${ctx.market}` : ""}`,
+    `- 종목: ${ctx.name} (${ctx.code}) · 섹터: ${ctx.sector}${ctx.market ? ` · 시장: ${ctx.market}` : ""} · 통화: ${ctx.currency}`,
     `- 시간프레임: ${ctx.timeframe}`,
     `- 활성 보조지표: ${ctx.activeIndicators.length === 0 ? "(없음)" : ctx.activeIndicators.join(", ")}`,
   ];
   if (typeof ctx.lastClose === "number") {
+    const priceStr =
+      ctx.currency === "USD"
+        ? `$${ctx.lastClose.toLocaleString("en-US", { maximumFractionDigits: 2 })}`
+        : `${ctx.lastClose.toLocaleString("ko-KR")} KRW`;
     lines.push(
-      `- 최근 종가: ${ctx.lastClose.toLocaleString("ko-KR")} KRW${
+      `- 최근 종가: ${priceStr}${
         typeof ctx.changePct === "number" ? ` (전일 대비 ${ctx.changePct >= 0 ? "+" : ""}${ctx.changePct.toFixed(2)}%)` : ""
       }`,
     );
@@ -110,13 +138,12 @@ function ctxBlock(ctx: StockChatContext): string {
 export function buildStockChatPrompt(args: StockChatPromptArgs): BuiltPrompt {
   const { ctx, history, question, nonce, material } = args;
 
-  const sections = [
-    SYSTEM_BASE,
-    "",
-    buildUniverseList(),
-    "",
-    ctxBlock(ctx),
-  ];
+  const sections = [systemBase(ctx.currency), ""];
+  // KR universe list는 한국 자산일 때만 부착 — USD 자산엔 50종 강제 매칭 위험.
+  if (ctx.currency === "KRW") {
+    sections.push(buildUniverseList(), "");
+  }
+  sections.push(ctxBlock(ctx));
 
   if (material) {
     sections.push("", materialBlock(material), materialRules());
@@ -181,7 +208,7 @@ function materialRules(): string {
     "- 자료에 명시된 사실만 인용. 자료에 없는 내용을 추측·확대 해석 금지.",
     "- 자료 주장은 '자료에 따르면' 같은 명시적 어구로 본문과 구분.",
     "- 자료 작성 시점(발행일·기사 시점)이 분명하지 않으면 '시점 불명' 명시.",
-    "- 50종목 universe 외 종목·해외 자산 언급은 자료에서 끝내고, 사용자 의사결정으로 확장 금지.",
+    "- 자료에 언급된 다른 종목·시장·자산이 있어도 사용자 의사결정으로 확장 금지 — 현재 보는 종목 1개로 회귀.",
     "- 면책 트리거 T-Material 자동 부착 — 본문에 면책 텍스트는 직접 쓰지 말 것.",
   ].join("\n");
 }

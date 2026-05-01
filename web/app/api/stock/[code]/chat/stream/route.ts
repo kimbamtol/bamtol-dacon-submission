@@ -21,6 +21,7 @@
 import type { NextRequest } from "next/server";
 import { findByCode } from "@/lib/routing/universe";
 import { fetchOhlcvByCode } from "@/lib/data/db";
+import { lookupStockMeta, type Currency } from "@/lib/data/stock-meta";
 import { buildStockChatPrompt, makeNonce } from "@/lib/actions/stockChatPrompt";
 import { parseAction, TIMEFRAMES, type Timeframe } from "@/lib/actions/schema";
 import {
@@ -82,12 +83,44 @@ function sanitizeMaterial(raw: unknown): Material | null {
   return out;
 }
 
+type ResolvedMeta = {
+  code: string;
+  name: string;
+  sector: string;
+  market: string;
+  currency: Currency;
+};
+
+async function resolveMeta(code: string): Promise<ResolvedMeta | null> {
+  const kr = findByCode(code);
+  if (kr) {
+    return {
+      code: kr.code,
+      name: kr.name,
+      sector: kr.sector,
+      market: kr.market,
+      currency: "KRW",
+    };
+  }
+  const db = await lookupStockMeta(code).catch(() => null);
+  if (db) {
+    return {
+      code: db.code,
+      name: db.name,
+      sector: db.sector,
+      market: db.market,
+      currency: db.currency,
+    };
+  }
+  return null;
+}
+
 export async function POST(
   request: NextRequest,
   ctx: RouteContext<"/api/stock/[code]/chat/stream">,
 ) {
   const { code } = await ctx.params;
-  const meta = findByCode(code);
+  const meta = await resolveMeta(code);
   if (!meta) return jsonError(404, "unknown_code");
 
   let body: unknown;
@@ -163,6 +196,7 @@ export async function POST(
       name: meta.name,
       sector: meta.sector,
       market: meta.market,
+      currency: meta.currency,
       timeframe,
       activeIndicators,
       lastClose,
