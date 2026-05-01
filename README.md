@@ -1,7 +1,9 @@
 # bamtol-dacon — 주식하는 밤톨이
 
 데이콘 월간 해커톤 "투자 데이터를 시각화하라" 출품작.
-**한국 주식 50종목 AI 코파일럿 대시보드** (Koyfin × TradingView × Gemma 4).
+**한국 50종 분석 + 미국 50/코인 4 시각화 PoC AI 튜터 대시보드** (Koyfin × TradingView × Gemma 4).
+- 분석 universe(상관관계·이상징후·사전 계산 백테스트·자연어 답변 라우터): 한국 50종 한정 (ADR-003)
+- 표시 universe(`/market` 4탭 / `/explore` 4탭 / `/stock/[code]` 통화 인지 차트): KR 50 + US 50 + Crypto 4 (ADR-009)
 
 라이브: https://bamtol.dev
 

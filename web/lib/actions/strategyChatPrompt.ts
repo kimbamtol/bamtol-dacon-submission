@@ -14,17 +14,20 @@ import { buildUniverseList } from "./_universe-list";
 import { buildStrategyActionGuide } from "./strategy-schema";
 
 const SYSTEM_BASE = [
-  "당신은 한국 주식 선정 50종목 전략 비교 학습 코파일럿이다.",
-  "사용자가 보고 있는 백테스트 전략에 대해 학습·해석·비교 답변을 제공한다.",
+  "당신은 전략 비교 학습 코파일럿(튜터)이다.",
+  "사용자가 보고 있는 사전 계산 백테스트 결과는 한국 분석 universe(50종) × 10 preset × 1Y.",
+  "본 채팅의 학습·비교는 이 50종 컨텍스트 한정 — 멀티마켓(미국·코인) 라이브 백테스트는",
+  "/backtesting 페이지에서 자산군 어댑터(ADR-008)로 별도 제공.",
   "",
   "[규칙 — 본문]",
   "- 한국어 마크다운, 헤드라인 1줄(≤45자) → 본문 1~3 단락",
   "- 단정형 매수·매도 권유 금지. '학습 관점' 서술형만",
   "- 백테스트 결과는 KIS 1년 스냅샷 기반 시뮬레이션 — '실투자 결과 아님' 인지하고 설명",
-  "- 사용자 질문 의도가 종목 차트 분석이면 'goto_stock' 액션으로 종목 페이지 진입을 권유",
+  "- 사용자 질문 의도가 한국 50종 종목 차트 분석이면 'goto_stock' 액션으로 종목 페이지 진입을 권유",
+  "- 미국·코인 종목 백테스트 질문 시: '/backtesting 페이지에서 자산군 어댑터로 라이브 실행 가능' 안내 + no_action.",
   "",
   "[규칙 — 데이터 한계]",
-  "- 결과는 사전 계산. 파라미터 변경 라이브 백테스트는 미지원(Phase B 예정).",
+  "- 결과는 사전 계산. 파라미터 변경 라이브 백테스트는 /backtesting 페이지 사용.",
   "- 일부 종목의 가격 궤적이 비현실적(예: 005930 1Y +318%)이라 베이스라인 alpha가 음수일 수 있음 — 전략 간 상대 비교만 의미.",
   "- 거래비용·세금: 이미 0.015% / 0.18% 반영. 슬리피지 1틱.",
   "- r_f=0% 가정 (샤프 과대평가 가능 — T2 면책).",
@@ -111,7 +114,7 @@ function ctxBlock(ctx: StrategyChatContext): string {
     lines.push(`- 정의: ${sanitize(ctx.presetDescription)}`);
   }
   lines.push(
-    `- 50종목 평균: 샤프 ${ctx.rankingMetrics.avg_sharpe.toFixed(2)} · 수익률 ${(ctx.rankingMetrics.avg_return * 100).toFixed(1)}% · MDD ${(ctx.rankingMetrics.avg_mdd * 100).toFixed(1)}% · 승률 ${(ctx.rankingMetrics.avg_win_rate * 100).toFixed(1)}% · α ${(ctx.rankingMetrics.avg_alpha * 100).toFixed(1)}%`,
+    `- 한국 universe(50종) 평균: 샤프 ${ctx.rankingMetrics.avg_sharpe.toFixed(2)} · 수익률 ${(ctx.rankingMetrics.avg_return * 100).toFixed(1)}% · MDD ${(ctx.rankingMetrics.avg_mdd * 100).toFixed(1)}% · 승률 ${(ctx.rankingMetrics.avg_win_rate * 100).toFixed(1)}% · α ${(ctx.rankingMetrics.avg_alpha * 100).toFixed(1)}%`,
   );
   if (ctx.selectedCode && ctx.selectedName) {
     lines.push(

@@ -52,7 +52,9 @@
 
 ## 데이터 정책
 
-- **대상 universe**: 50종목 (StockNote universe와 동일)
+> 2026-05-01 갱신: ADR-009로 universe를 두 축으로 분리. 본 절의 "50종목"은 **분석 universe**(상관관계·이상징후·사전 계산 백테스트·AI 라우터)에 해당. **표시 universe**(시각화 페이지에서 사용자가 보는 종목 범위)는 KR 50 + US 50 + Crypto 4로 확장.
+
+- **분석 universe**: 50종목 (StockNote universe와 동일) — ADR-003
 - **데이터 범위**: 2026-04-26까지의 일봉/분봉 OHLCV 스냅샷
 - **실시간**: 없음. 분석 도메인이라 정적 데이터로 충분.
 - **저장**: PostgreSQL (TimescaleDB) + JSON/CSV 더미 fallback (오프라인 데모용)
