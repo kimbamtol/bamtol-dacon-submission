@@ -54,8 +54,8 @@ export function ExploreChatPanel({ selectedSector }: Props) {
             break;
         }
       }}
-      headerLabel="종목 탐색 코파일럿"
-      headerMeta={selectedSector ? `섹터: ${selectedSector}` : "전체 50종목"}
+      headerLabel="튜터"
+      headerMeta=""
       contextKey={`explore-${selectedSector ?? "all"}`}
       introMessage={`안녕하세요. **종목 탐색 모드**입니다. 50종목 universe를 둘러보고 있어요${
         selectedSector ? ` (현재 ${selectedSector} 섹터 필터 활성)` : ""

@@ -410,7 +410,7 @@ export function ChatWidthControls() {
         disabled={!hydrated}
         title="기본 크기로 복원 (가로 360px · 세로 50vh)"
       >
-        {hydrated ? `${width}×${height}` : "—"}
+        ↺
       </button>
     </div>
   );

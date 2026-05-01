@@ -4,9 +4,9 @@ import { Sidebar } from "./sidebar";
 import { GlobalHeader } from "./components/global-header";
 
 export const metadata: Metadata = {
-  title: "주식하는 밤톨이 — 한국 주식 50종목 AI 코파일럿",
+  title: "주식하는 밤톨이 — AI 튜터",
   description:
-    "한국 주식 50종목 차트 + AI 코파일럿 (Koyfin × TradingView × Gemma 4)",
+    "한국·미국·코인 통합 차트 + AI 튜터 (Koyfin × TradingView × Gemma 4)",
 };
 
 export default function RootLayout({

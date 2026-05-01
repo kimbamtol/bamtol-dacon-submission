@@ -55,8 +55,8 @@ export async function GlobalHeader() {
     <header className="app-header">
       <StockSearch />
       <div className="header-meta">
-        <span className="pill">선정 50종목</span>
-        <span>{date ?? "—"} · KRW</span>
+        <span className="pill">한국 50 · 미국 50 · 코인 4</span>
+        <span>{date ?? "—"} · KRW/USD</span>
       </div>
     </header>
   );

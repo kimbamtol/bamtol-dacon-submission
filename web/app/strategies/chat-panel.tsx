@@ -345,12 +345,10 @@ export function StrategyChatPanel({
       <ChatResizeCorner />
       <div className="card-header">
         <div className="card-title">
-          <span className="widget-id">AI</span>전략 학습 코파일럿
+          <span className="widget-id">AI</span>튜터
         </div>
         <div className="chat-header-meta-row">
-          <div className="card-meta">
-            {presetName} · {codeName ? `${codeName} (${code})` : "종목 미선택"}
-          </div>
+          <div className="card-meta"></div>
           <ChatWidthControls />
         </div>
       </div>

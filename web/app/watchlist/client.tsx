@@ -175,8 +175,8 @@ export function WatchlistClient({ quotes, source, date }: Props) {
           }
           summarizeAction={summarizeWatchlistAction}
           applyAction={applyAction}
-          headerLabel="워치리스트 큐레이터"
-          headerMeta={`보유 ${codes.length}종목`}
+          headerLabel="튜터"
+          headerMeta=""
           contextKey={`watchlist-${codes.join("-")}`}
           introMessage={`안녕하세요. **워치리스트 큐레이터**입니다. 보유 ${codes.length}종목을 보고 있어요. 추가·제거·종목 추천을 도와드릴게요.`}
           contextSwitchMessage={`${codes.length}종목 보유 컨텍스트로 전환했습니다.`}

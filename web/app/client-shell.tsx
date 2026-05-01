@@ -152,8 +152,8 @@ export function ClientShell({
                 ← 종합
               </button>
             ) : null}
-            <span className="pill">선정 50종목</span>
-            <span>2026-04-26 · KRW</span>
+            <span className="pill">한국 50 · 미국 50 · 코인 4</span>
+            <span>2026-04-30 · KRW/USD</span>
           </div>
         </header>
 

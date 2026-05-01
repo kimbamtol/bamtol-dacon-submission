@@ -189,8 +189,7 @@ export function ChatPanel({
           <div className="chat-header">
             <div className="chat-title">
               <span className="status-dot"></span>
-              <span>AI 어시스턴트</span>
-              <span className="dim num">multi-turn</span>
+              <span>AI 튜터</span>
             </div>
             <button
               type="button"

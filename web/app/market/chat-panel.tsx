@@ -58,8 +58,8 @@ export function MarketChatPanel({ hotCode, hotName, date }: Props) {
             break;
         }
       }}
-      headerLabel="시장 큐레이션 코파일럿"
-      headerMeta={`${date}${hotName ? ` · 핫: ${hotName}` : ""}`}
+      headerLabel="튜터"
+      headerMeta=""
       contextKey={`market-${date}-${hotCode ?? "auto"}`}
       introMessage={intro}
       contextSwitchMessage={switchMsg}

@@ -218,8 +218,8 @@ export function MyDashboardClient() {
           parseAction={(text, nonce) => parseMyAction(text, nonce)}
           summarizeAction={summarizeMyAction}
           applyAction={applyAction}
-          headerLabel="대시보드 큐레이터"
-          headerMeta={`보유 ${layout.length}개`}
+          headerLabel="튜터"
+          headerMeta=""
           contextKey={chatKey}
           introMessage={`안녕하세요. **나만의 대시보드 큐레이터**입니다. 현재 ${layout.length}개 위젯을 보고 있어요. 추천·추가·제거·순서 변경 등을 도와드릴게요.`}
           contextSwitchMessage={`보유 위젯 (${layout.length}): ${layout.join(", ") || "없음"}`}
