@@ -1,124 +1,40 @@
 /**
- * /explore — 종목 탐색 (Phase 1, R3-08 DB 연동).
+ * /explore — 종목 탐색 (4 탭: 전체 / 한국 / 미국 / 코인).
  *
- * 50종목 universe를 섹터별 그룹으로 그리드 표시. 카드 클릭 시 /stock/[code] 진입.
+ * 데이터 소스:
+ *   - getAllMarketsQuotes() — KR/US/CRYPTO 모든 종목의 일봉 변동률.
+ *   - 통화 표시는 자산군별 (KR=원, US/CRYPTO=USD) — 토글은 종목 페이지에서.
  *
- * 데이터:
- *   - 가격: 일봉 시세 (DB)(`fetchAllDailyQuotes`) — 실패 시 대체 산출 데이터 폴백.
- *   - 출처는 카드 그룹 메타에 표기.
- *
- * Phase 1.5+에서 정렬·필터(시총/등락/RSI 등) 추가 예정.
+ * URL:
+ *   /explore               → 전체 탭
+ *   /explore?tab=kr|us|crypto
+ *   /explore?tab=kr&sector=반도체
  */
 
 import Link from "next/link";
-import { UNIVERSE, SECTORS, type Sector } from "@/lib/routing/universe";
-import { getOhlcvSlice } from "@/lib/data/snapshot";
-import { fetchAllDailyQuotes } from "@/lib/data/db";
+import { getAllMarketsQuotes, type MarketBucket, type Quote } from "@/lib/data/quotes-by-market";
 import { ExploreChatPanel } from "./chat-panel";
+import { ExploreTabNav, parseExploreTab, type ExploreTab } from "./tab-nav";
 
 export const dynamic = "force-dynamic";
 
-type Card = {
-  code: string;
-  name: string;
-  market: string;
-  sector: string;
-  price: number;
-  change: number;
-  changePct: number;
-  tone: "pos" | "neg" | "neu";
-};
-
-async function buildCards(): Promise<{ cards: Card[]; source: "db" | "fixture"; date: string | null }> {
-  // 1순위 DB
-  try {
-    const map = await fetchAllDailyQuotes();
-    if (map.size > 0) {
-      const cards: Card[] = UNIVERSE.map((e) => {
-        const q = map.get(e.code);
-        if (!q) {
-          return {
-            code: e.code,
-            name: e.name,
-            market: e.market,
-            sector: e.sector,
-            price: 0,
-            change: 0,
-            changePct: 0,
-            tone: "neu" as const,
-          };
-        }
-        const change = q.last.close - q.prev.close;
-        const changePct = q.prev.close ? (change / q.prev.close) * 100 : 0;
-        return {
-          code: e.code,
-          name: e.name,
-          market: e.market,
-          sector: e.sector,
-          price: q.last.close,
-          change,
-          changePct,
-          tone: change > 0 ? "pos" : change < 0 ? "neg" : "neu",
-        };
-      });
-      // 모든 universe code의 last timestamp 중 가장 최근
-      let latest: Date | null = null;
-      for (const v of map.values()) {
-        if (!latest || v.last.timestamp > latest) latest = v.last.timestamp;
-      }
-      return {
-        cards,
-        source: "db",
-        date: latest ? latest.toISOString().slice(0, 10) : null,
-      };
-    }
-  } catch {
-    // fall through
-  }
-
-  // 폴백 fixture
-  const cards: Card[] = UNIVERSE.map((e) => {
-    const bars = getOhlcvSlice(e.code, "1Y") ?? [];
-    const last = bars[bars.length - 1];
-    const prev = bars[bars.length - 2];
-    const price = last?.close ?? 0;
-    const change = last && prev ? last.close - prev.close : 0;
-    const changePct = prev ? (change / prev.close) * 100 : 0;
-    return {
-      code: e.code,
-      name: e.name,
-      market: e.market,
-      sector: e.sector,
-      price,
-      change,
-      changePct,
-      tone: change > 0 ? "pos" : change < 0 ? "neg" : "neu",
-    };
-  });
-  const lastBar = getOhlcvSlice(UNIVERSE[0].code, "1Y")?.slice(-1)[0];
-  return {
-    cards,
-    source: "fixture",
-    date: lastBar?.date ?? null,
-  };
-}
-
 type PageProps = {
-  searchParams: Promise<{ sector?: string }>;
+  searchParams: Promise<{ tab?: string; sector?: string }>;
 };
-
-function isSector(v: string | undefined): v is Sector {
-  return !!v && (SECTORS as readonly string[]).includes(v);
-}
 
 export default async function ExplorePage({ searchParams }: PageProps) {
-  const { cards, source, date } = await buildCards();
-  const sourceLabel = source === "db" ? "일봉 시세 (DB)" : "대체 산출 데이터";
   const sp = await searchParams;
-  const selectedSector = isSector(sp.sector) ? sp.sector : undefined;
-  const filteredCards = selectedSector
-    ? cards.filter((c) => c.sector === selectedSector)
-    : cards;
+  const tab = parseExploreTab(sp.tab);
+  const selectedSector = sp.sector?.trim() || undefined;
+
+  let quotes: Quote[] = [];
+  try {
+    quotes = await getAllMarketsQuotes();
+  } catch {
+    quotes = [];
+  }
+
+  const dataDate = latestDate(quotes);
 
   return (
     <main className="explore-page explore-shell">
@@ -129,88 +45,392 @@ export default async function ExplorePage({ searchParams }: PageProps) {
               <span className="widget-id">EXP</span>종목 탐색
             </div>
             <div className="card-meta">
-              선정 50종목 · 섹터 12종 · 출처 {sourceLabel}
-              {date ? ` · 거래일 ${date}` : ""}
+              총 {quotes.length}종목 · 4 자산군{dataDate ? ` · 거래일 ${dataDate}` : ""}
             </div>
           </div>
           <div className="muted">
-            카드를 클릭하면 종목 상세 페이지로 이동합니다. 상단 헤더 검색창에서도
+            카드를 클릭하면 종목 상세 페이지로 이동합니다. 상단 검색창에서도
             종목명·코드·별칭으로 즉시 검색할 수 있습니다.
           </div>
-          <div className="explore-sector-toggle">
-            <Link
-              href="/explore"
-              className={`sector-tab${!selectedSector ? " is-active" : ""}`}
-            >
-              전체 ({cards.length})
-            </Link>
-            {SECTORS.map((s) => {
-              const count = cards.filter((c) => c.sector === s).length;
-              if (count === 0) return null;
-              return (
-                <Link
-                  key={s}
-                  href={`/explore?sector=${encodeURIComponent(s)}`}
-                  className={`sector-tab${selectedSector === s ? " is-active" : ""}`}
-                >
-                  {s} ({count})
-                </Link>
-              );
-            })}
-          </div>
+          <ExploreTabNav active={tab} />
         </section>
 
-        {SECTORS.map((sector) => {
-          if (selectedSector && sector !== selectedSector) return null;
-          const list = filteredCards.filter((c) => c.sector === sector);
-          if (list.length === 0) return null;
-          return (
-            <section key={sector} className="explore-sector card">
-              <div className="card-header">
-                <div className="card-title">
-                  <span className="widget-id">SEC</span>
-                  {sector}
-                </div>
-                <div className="card-meta">{list.length}종목</div>
-              </div>
-              <div className="explore-grid">
-                {list.map((c) => (
-                  <Link
-                    key={c.code}
-                    href={`/stock/${c.code}`}
-                    className="explore-card"
-                  >
-                    <div className="ec-top">
-                      <span className="ec-name">{c.name}</span>
-                      <span
-                        className={`ec-market m-${c.market.toLowerCase()}`}
-                      >
-                        {c.market}
-                      </span>
-                    </div>
-                    <div className="ec-mid">
-                      <span className="ec-code">{c.code}</span>
-                      <span className="ec-price num">
-                        {c.price.toLocaleString("ko-KR", {
-                          maximumFractionDigits: 0,
-                        })}
-                      </span>
-                    </div>
-                    <div className={`ec-change num ${c.tone}`}>
-                      {c.change > 0 ? "+" : c.change < 0 ? "−" : ""}
-                      {Math.abs(c.changePct).toFixed(2)}%
-                    </div>
-                  </Link>
-                ))}
-              </div>
-            </section>
-          );
-        })}
+        {tab === "all" && (
+          <AllTab quotes={quotes} selectedSector={selectedSector} />
+        )}
+        {tab === "kr" && (
+          <BucketTab bucket="KR" quotes={quotes} selectedSector={selectedSector} />
+        )}
+        {tab === "us" && (
+          <BucketTab bucket="US" quotes={quotes} selectedSector={selectedSector} />
+        )}
+        {tab === "crypto" && (
+          <BucketTab bucket="CRYPTO" quotes={quotes} selectedSector={selectedSector} />
+        )}
       </div>
 
       <aside className="explore-chat-area">
-        <ExploreChatPanel selectedSector={selectedSector} />
+        <ExploreChatPanel selectedSector={undefined} />
       </aside>
     </main>
   );
+}
+
+// ─────────────────────────────────────────────────────────
+// 전체 탭
+
+function AllTab({
+  quotes,
+  selectedSector,
+}: {
+  quotes: Quote[];
+  selectedSector?: string;
+}) {
+  const krList = quotes.filter((q) => q.bucket === "KR");
+  const usList = quotes.filter((q) => q.bucket === "US");
+  const cryptoList = quotes.filter((q) => q.bucket === "CRYPTO");
+
+  return (
+    <>
+      <section className="card">
+        <div className="card-header">
+          <div className="card-title">
+            <span className="widget-id">SEC</span>섹터별 종목 분류
+          </div>
+          <div className="card-meta dim">
+            <span>{quotes.length}종목 · 3 자산군</span>
+            {selectedSector && (
+              <span className="explore-active-filter">
+                <span>필터: <strong>{selectedSector}</strong></span>
+                <Link href="/explore" className="filter-clear" title="필터 해제">× 해제</Link>
+              </span>
+            )}
+          </div>
+        </div>
+        <div className="explore-all-filter">
+          <BucketSectorPills
+            bucket="KR"
+            label="🇰🇷 한국 주식"
+            list={krList}
+            selectedSector={selectedSector}
+          />
+          <BucketSectorPills
+            bucket="US"
+            label="🇺🇸 미국 주식"
+            list={usList}
+            selectedSector={selectedSector}
+          />
+          <BucketSectorPills
+            bucket="CRYPTO"
+            label="₿ 코인"
+            list={cryptoList}
+            selectedSector={selectedSector}
+          />
+        </div>
+      </section>
+
+      {selectedSector ? (
+        <FilteredAllSection quotes={quotes} selectedSector={selectedSector} />
+      ) : (
+        <>
+          <BucketSection bucket="KR"     quotes={quotes} title="🇰🇷 한국 주식" />
+          <BucketSection bucket="US"     quotes={quotes} title="🇺🇸 미국 주식" />
+          <BucketSection bucket="CRYPTO" quotes={quotes} title="₿ 코인" />
+        </>
+      )}
+    </>
+  );
+}
+
+function BucketSectorPills({
+  bucket,
+  label,
+  list,
+  selectedSector,
+}: {
+  bucket: MarketBucket;
+  label: string;
+  list: Quote[];
+  selectedSector?: string;
+}) {
+  if (list.length === 0) return null;
+  const groups = groupBySector(list);
+  const sorted = Array.from(groups.entries()).sort(([a], [b]) =>
+    a.localeCompare(b, "ko"),
+  );
+  return (
+    <div className={`eaf-row bucket-${bucket.toLowerCase()}`}>
+      <div className="eaf-row-head">
+        <span className="eaf-label">
+          <span className="eaf-icon">{label.split(" ")[0]}</span>
+          <span>{label.split(" ").slice(1).join(" ")}</span>
+        </span>
+        <span className="eaf-count">{list.length}종목 · {sorted.length}섹터</span>
+      </div>
+      <div className="eaf-pills">
+        {sorted.map(([sector, items]) => (
+          <Link
+            key={sector}
+            href={`/explore?sector=${encodeURIComponent(sector)}`}
+            className={`sector-tab${selectedSector === sector ? " is-active" : ""}`}
+          >
+            {sector || "기타"} <span className="st-count">({items.length})</span>
+          </Link>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function FilteredAllSection({
+  quotes,
+  selectedSector,
+}: {
+  quotes: Quote[];
+  selectedSector: string;
+}) {
+  const filtered = quotes.filter((q) => q.sector === selectedSector);
+  if (filtered.length === 0) {
+    return (
+      <section className="card">
+        <div className="empty">"{selectedSector}" 섹터 종목이 없습니다.</div>
+      </section>
+    );
+  }
+  return (
+    <section className="card explore-bucket-section">
+      <div className="card-header">
+        <div className="card-title">{selectedSector}</div>
+        <div className="card-meta dim">{filtered.length}종목</div>
+      </div>
+      <div className="explore-grid">
+        {filtered.map((q) => (
+          <StockCard key={q.code} q={q} />
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function BucketSection({
+  bucket,
+  quotes,
+  title,
+}: {
+  bucket: MarketBucket;
+  quotes: Quote[];
+  title: string;
+}) {
+  const list = quotes.filter((q) => q.bucket === bucket);
+  if (list.length === 0) return null;
+  const groups = groupBySector(list);
+  const tabHref =
+    bucket === "KR" ? "/explore?tab=kr"
+    : bucket === "US" ? "/explore?tab=us"
+    : "/explore?tab=crypto";
+  const sortedGroups = Array.from(groups.entries()).sort(([a], [b]) =>
+    a.localeCompare(b, "ko"),
+  );
+  const bucketClass = `bucket-${bucket.toLowerCase()}`;
+  return (
+    <section className={`card explore-bucket-section ${bucketClass}`}>
+      <div className="card-header">
+        <div className="card-title">{title}</div>
+        <div className="card-meta">
+          <span className="dim">{list.length}종목 · {groups.size}섹터</span>
+          <Link className="ebs-link" href={tabHref}>전체 보기 →</Link>
+        </div>
+      </div>
+      <div className="explore-bucket-sectors">
+        {sortedGroups.map(([sector, items]) => (
+          <div key={sector} className="explore-sector-block">
+            <div className="explore-sector-block-head">
+              <span className="esb-sector">{sector || "기타"}</span>
+              <span className="esb-count dim">{items.length}종목</span>
+            </div>
+            <div className="explore-grid">
+              {items.map((q) => (
+                <StockCard key={q.code} q={q} />
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+// ─────────────────────────────────────────────────────────
+// KR / US / Crypto 탭
+
+function BucketTab({
+  bucket,
+  quotes,
+  selectedSector,
+}: {
+  bucket: MarketBucket;
+  quotes: Quote[];
+  selectedSector?: string;
+}) {
+  const list = quotes.filter((q) => q.bucket === bucket);
+  if (list.length === 0) {
+    return (
+      <section className="card">
+        <div className="empty">{bucketLabel(bucket)} 데이터가 아직 없습니다.</div>
+      </section>
+    );
+  }
+  const groups = groupBySector(list);
+  const filteredList = selectedSector
+    ? list.filter((q) => q.sector === selectedSector)
+    : list;
+
+  return (
+    <>
+      <section className="card">
+        <div className="card-header">
+          <div className="card-title">
+            <span className="widget-id">{bucketIcon(bucket)}</span>
+            {bucketLabel(bucket)}
+          </div>
+          <div className="card-meta dim">
+            {list.length}종목 · {groups.size}섹터
+            {selectedSector ? ` · 필터: ${selectedSector}` : ""}
+          </div>
+        </div>
+        <SectorFilterBar
+          bucket={bucket}
+          groups={groups}
+          totalCount={list.length}
+          selectedSector={selectedSector}
+        />
+      </section>
+
+      {Array.from(groups.entries())
+        .filter(([sector]) => !selectedSector || sector === selectedSector)
+        .sort(([a], [b]) => a.localeCompare(b, "ko"))
+        .map(([sector, items]) => (
+          <section
+            key={sector}
+            className={`explore-sector card explore-bucket-section bucket-${bucket.toLowerCase()}`}
+          >
+            <div className="card-header">
+              <div className="card-title">
+                <span className="widget-id">SEC</span>{sector || "기타"}
+              </div>
+              <div className="card-meta">{items.length}종목</div>
+            </div>
+            <div className="explore-grid">
+              {items.map((q) => (
+                <StockCard key={q.code} q={q} />
+              ))}
+            </div>
+          </section>
+        ))}
+
+      {selectedSector && filteredList.length === 0 && (
+        <section className="card">
+          <div className="empty">필터에 해당하는 종목이 없습니다.</div>
+        </section>
+      )}
+    </>
+  );
+}
+
+function SectorFilterBar({
+  bucket,
+  groups,
+  totalCount,
+  selectedSector,
+}: {
+  bucket: MarketBucket;
+  groups: Map<string, Quote[]>;
+  totalCount: number;
+  selectedSector?: string;
+}) {
+  const tabKey = bucket === "KR" ? "kr" : bucket === "US" ? "us" : "crypto";
+  return (
+    <div className="explore-sector-toggle">
+      <Link
+        href={`/explore?tab=${tabKey}`}
+        className={`sector-tab${!selectedSector ? " is-active" : ""}`}
+      >
+        전체 ({totalCount})
+      </Link>
+      {Array.from(groups.entries())
+        .sort(([a], [b]) => a.localeCompare(b, "ko"))
+        .map(([sector, items]) => (
+          <Link
+            key={sector}
+            href={`/explore?tab=${tabKey}&sector=${encodeURIComponent(sector)}`}
+            className={`sector-tab${selectedSector === sector ? " is-active" : ""}`}
+          >
+            {sector || "기타"} ({items.length})
+          </Link>
+        ))}
+    </div>
+  );
+}
+
+// ─────────────────────────────────────────────────────────
+// Card
+
+function StockCard({ q }: { q: Quote }) {
+  const tone: "pos" | "neg" | "neu" =
+    q.change > 0 ? "pos" : q.change < 0 ? "neg" : "neu";
+  const bucketClass = `bucket-${q.bucket.toLowerCase()}`;
+  return (
+    <Link href={`/stock/${q.code}`} className={`explore-card ${bucketClass}`}>
+      <div className="ec-top">
+        <span className="ec-name">{q.name}</span>
+        <span className={`ec-market m-${q.market.toLowerCase()}`}>{q.market}</span>
+      </div>
+      <div className="ec-mid">
+        <span className="ec-code">{q.code}</span>
+        <span className="ec-price num">{formatPriceForBucket(q.last, q.bucket)}</span>
+      </div>
+      <div className={`ec-change num ${tone}`}>
+        {q.change > 0 ? "+" : q.change < 0 ? "−" : ""}
+        {Math.abs(q.changePct).toFixed(2)}%
+      </div>
+    </Link>
+  );
+}
+
+function formatPriceForBucket(v: number, bucket: MarketBucket): string {
+  if (bucket === "KR") return v.toLocaleString("ko-KR", { maximumFractionDigits: 0 });
+  return `$${v.toLocaleString("en-US", { maximumFractionDigits: 2 })}`;
+}
+
+function bucketLabel(b: MarketBucket): string {
+  return b === "KR" ? "한국 주식" : b === "US" ? "미국 주식" : "코인";
+}
+
+function bucketIcon(b: MarketBucket): string {
+  return b === "KR" ? "🇰🇷" : b === "US" ? "🇺🇸" : "₿";
+}
+
+// ─────────────────────────────────────────────────────────
+// helpers
+
+function groupBySector(quotes: Quote[]): Map<string, Quote[]> {
+  const m = new Map<string, Quote[]>();
+  for (const q of quotes) {
+    const key = q.sector || "기타";
+    let arr = m.get(key);
+    if (!arr) {
+      arr = [];
+      m.set(key, arr);
+    }
+    arr.push(q);
+  }
+  return m;
+}
+
+function latestDate(quotes: Quote[]): string | null {
+  let max: string | null = null;
+  for (const q of quotes) {
+    if (max === null || q.asOf > max) max = q.asOf;
+  }
+  return max;
 }
