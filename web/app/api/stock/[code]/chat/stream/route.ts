@@ -5,7 +5,7 @@
  *   {
  *     question: string,
  *     history?: { role: "user"|"assistant"; content: string }[],
- *     timeframe: "1m"|"5m"|"30m"|"1h"|"1D"|"1W"|"1MO",
+ *     timeframe: "5m"|"30m"|"1h"|"1D"|"1W"|"1MO",
  *     activeIndicators?: IndicatorId[]
  *   }
  *

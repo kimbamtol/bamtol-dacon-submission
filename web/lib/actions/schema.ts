@@ -22,10 +22,9 @@ import {
   type IndicatorId,
 } from "@/lib/indicators/registry";
 
-export type Timeframe = "1m" | "5m" | "30m" | "1h" | "1D" | "1W" | "1MO";
+export type Timeframe = "5m" | "30m" | "1h" | "1D" | "1W" | "1MO";
 
 export const TIMEFRAMES: readonly Timeframe[] = [
-  "1m",
   "5m",
   "30m",
   "1h",
@@ -316,7 +315,7 @@ export function buildActionGuide(nonce: string): string {
     `형식: <<<ACTION:${nonce}>>>{단일 JSON}<<<END:${nonce}>>>`,
     "JSON 스키마(엄격):",
     "  // 차트에 보조지표 추가/제거, 시간프레임 변경, 전체 해제 (복수 op 가능)",
-    `  { "kind": "chart_action", "ops": [{ "op": "addOverlay", "indicator": "RSI"|"MA20"|"MA60"|"BBAND"|"MACD"|"STOCH" } | { "op": "removeOverlay", "indicator": "..." } | { "op": "changeTimeframe", "timeframe": "1m"|"5m"|"30m"|"1h"|"1D"|"1W"|"1MO" } | { "op": "clearOverlays" }], "explanation": "한 줄 이유" }`,
+    `  { "kind": "chart_action", "ops": [{ "op": "addOverlay", "indicator": "RSI"|"MA20"|"MA60"|"BBAND"|"MACD"|"STOCH" } | { "op": "removeOverlay", "indicator": "..." } | { "op": "changeTimeframe", "timeframe": "5m"|"30m"|"1h"|"1D"|"1W"|"1MO" } | { "op": "clearOverlays" }], "explanation": "한 줄 이유" }`,
     "  // 분석 위젯 추가",
     `  { "kind": "widget_append", "sourceId": "A4"|"A5"|"A6"|"A7"|"A8"|"W3", "args": {}, "explanation": "..." }`,
     "  // 외부 자료 분석 요청 (Phase 5)",

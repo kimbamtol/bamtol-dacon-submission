@@ -30,7 +30,7 @@ import {
   type Timeframe,
 } from "@/lib/actions/schema";
 import type { IndicatorId } from "@/lib/indicators/registry";
-import type { Sector } from "@/lib/routing/universe";
+// sector는 KR universe 의 Sector 외에 DB-backed US/Crypto sector 문자열도 받음.
 import { normalizePaste, type Material } from "@/lib/material/readability";
 
 type Role = "user" | "assistant";
@@ -62,7 +62,7 @@ type SseDone = {
 type Props = {
   stockCode: string;
   stockName: string;
-  sector: Sector;
+  sector: string;
   timeframe: Timeframe;
   activeIndicators: IndicatorId[];
   onAction: (action: ChatAction) => void;
@@ -337,12 +337,10 @@ export function ChatPanel({
       <ChatResizeCorner />
       <div className="card-header">
         <div className="card-title">
-          <span className="widget-id">AI</span>AI 코파일럿
+          <span className="widget-id">AI</span>튜터
         </div>
         <div className="chat-header-meta-row">
-          <div className="card-meta">
-            {stockName} · {timeframe} · 지표 {activeIndicators.length}개
-          </div>
+          <div className="card-meta"></div>
           <ChatWidthControls />
         </div>
       </div>

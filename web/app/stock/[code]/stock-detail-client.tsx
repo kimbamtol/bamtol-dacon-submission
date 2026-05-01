@@ -20,7 +20,8 @@ import {
   type IndicatorId,
 } from "@/lib/indicators/registry";
 import type { ChatAction, Timeframe } from "@/lib/actions/schema";
-import type { Sector } from "@/lib/routing/universe";
+import type { Currency } from "@/lib/data/stock-meta";
+// sector는 KR universe 의 Sector 외에 DB-backed US/Crypto sector 문자열도 받음.
 import { ChatPanel } from "./chat-panel";
 
 /** widget_append sourceId → 사용자 친화 라벨·설명. */
@@ -55,7 +56,13 @@ const STORAGE_TIMEFRAME = "stock-timeframe";
 type Props = {
   stockCode: string;
   stockName: string;
-  sector: Sector;
+  sector: string;
+  /** 종목 native 통화. KR=KRW, US/Crypto=USD. */
+  nativeCurrency: Currency;
+  /** 사용자가 선택한 표시 통화. KRW 자산은 KRW로 고정. */
+  displayCurrency: Currency;
+  /** USD/KRW 환율. native==='USD' && display==='KRW'일 때 차트 OHLC × fxRate. */
+  fxRate: number;
 };
 
 function loadIndicators(): IndicatorId[] {
@@ -77,7 +84,7 @@ function loadTimeframe(): Timeframe {
   if (typeof window === "undefined") return "1D";
   try {
     const raw = window.localStorage.getItem(STORAGE_TIMEFRAME);
-    if (raw && /^(1m|5m|30m|1h|1D|1W|1MO)$/.test(raw)) {
+    if (raw && /^(5m|30m|1h|1D|1W|1MO)$/.test(raw)) {
       return raw as Timeframe;
     }
   } catch {
@@ -86,7 +93,14 @@ function loadTimeframe(): Timeframe {
   return "1D";
 }
 
-export function StockDetailClient({ stockCode, stockName, sector }: Props) {
+export function StockDetailClient({
+  stockCode,
+  stockName,
+  sector,
+  nativeCurrency,
+  displayCurrency,
+  fxRate,
+}: Props) {
   const [timeframe, setTimeframe] = useState<Timeframe>("1D");
   const [activeIds, setActiveIds] = useState<IndicatorId[]>([]);
   const [hydrated, setHydrated] = useState(false);
@@ -185,6 +199,9 @@ export function StockDetailClient({ stockCode, stockName, sector }: Props) {
             onIntervalChange={setTimeframe}
             activeIds={activeIds}
             onActiveIdsChange={setActiveIds}
+            nativeCurrency={nativeCurrency}
+            displayCurrency={displayCurrency}
+            fxRate={fxRate}
           />
         </div>
 

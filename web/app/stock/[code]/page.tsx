@@ -21,8 +21,9 @@ import { notFound } from "next/navigation";
 import { findByCode } from "@/lib/routing/universe";
 import { getOhlcvSlice } from "@/lib/data/snapshot";
 import { fetchOhlcvByCode } from "@/lib/data/db";
-import { WatchlistButton } from "@/app/components/watchlist-button";
-import { StockDetailClient } from "./stock-detail-client";
+import { lookupStockMeta, type Currency } from "@/lib/data/stock-meta";
+import { getUsdKrw } from "@/lib/data/fx";
+import { StockPageClient } from "./stock-page-client";
 
 type PageProps = {
   params: Promise<{ code: string }>;
@@ -64,70 +65,69 @@ async function loadQuote(code: string): Promise<Quote | null> {
   };
 }
 
+type ResolvedEntry = {
+  code: string;
+  name: string;
+  market: string;       // KOSPI/KOSDAQ/NYSE/NASDAQ/CRYPTO
+  sector: string;
+  currency: Currency;   // KRW | USD
+  source: "kr-universe" | "db";
+};
+
+async function resolveEntry(code: string): Promise<ResolvedEntry | null> {
+  const kr = findByCode(code);
+  if (kr) {
+    return {
+      code: kr.code,
+      name: kr.name,
+      market: kr.market,
+      sector: kr.sector,
+      currency: "KRW",
+      source: "kr-universe",
+    };
+  }
+  const db = await lookupStockMeta(code).catch(() => null);
+  if (db) {
+    return {
+      code: db.code,
+      name: db.name,
+      market: db.market,
+      sector: db.sector,
+      currency: db.currency,
+      source: "db",
+    };
+  }
+  return null;
+}
+
 export default async function StockDetailPage({ params }: PageProps) {
   const { code } = await params;
-  const entry = findByCode(code);
+  const entry = await resolveEntry(code);
   if (!entry) {
     notFound();
   }
 
-  const quote = await loadQuote(entry.code);
-  const price = quote?.price ?? 0;
-  const prevClose = quote?.prevClose ?? 0;
-  const change = quote ? price - prevClose : 0;
-  const changePct = prevClose ? (change / prevClose) * 100 : 0;
-  const tone = change > 0 ? "pos" : change < 0 ? "neg" : "neu";
-  const sign = change > 0 ? "+" : change < 0 ? "−" : "";
-  const dataDate = quote?.date ?? "—";
-  const sourceLabel = quote?.source === "db" ? "StockNote DB" : "대체 산출 데이터";
+  const [quote, fx] = await Promise.all([
+    loadQuote(entry.code),
+    getUsdKrw(),
+  ]);
 
   return (
-    <main className="stock-page">
-      {/* 헤더는 layout.tsx GlobalHeader. dataDate는 quote-meta에 표시(아래). */}
-      <section className="card quote-header">
-        <div className="quote-top">
-          <div className="quote-name-block">
-            <h1 className="quote-name">{entry.name}</h1>
-            <span className="quote-code">{entry.code}</span>
-            <span className={`quote-market m-${entry.market.toLowerCase()}`}>
-              {entry.market}
-            </span>
-            <span className="quote-sector">{entry.sector}</span>
-          </div>
-          <div className="quote-price-block">
-            <div className="quote-price num">
-              {price.toLocaleString("ko-KR", { maximumFractionDigits: 0 })}
-            </div>
-            <div className={`quote-change ${tone}`}>
-              <span className="num">
-                {sign}
-                {Math.abs(change).toLocaleString("ko-KR", {
-                  maximumFractionDigits: 0,
-                })}
-              </span>
-              <span className="num">
-                ({sign}
-                {Math.abs(changePct).toFixed(2)}%)
-              </span>
-            </div>
-            <WatchlistButton code={entry.code} name={entry.name} />
-          </div>
-        </div>
-        <div className="quote-meta">
-          <span>전일 종가 {prevClose ? prevClose.toLocaleString("ko-KR") : "—"}</span>
-          <span>·</span>
-          <span>거래일 기준 {dataDate}</span>
-          <span>·</span>
-          <span>출처 {sourceLabel}</span>
-        </div>
-      </section>
-
-      {/* 메인 영역: 차트 65 + 채팅 35 */}
-      <StockDetailClient
-        stockCode={entry.code}
-        stockName={entry.name}
-        sector={entry.sector}
-      />
-    </main>
+    <StockPageClient
+      entry={{
+        code: entry.code,
+        name: entry.name,
+        market: entry.market,
+        sector: entry.sector,
+        currency: entry.currency,
+      }}
+      quote={{
+        price: quote?.price ?? 0,
+        prevClose: quote?.prevClose ?? 0,
+        date: quote?.date ?? "—",
+        source: quote?.source ?? "none",
+      }}
+      fxRate={fx.rate}
+    />
   );
 }

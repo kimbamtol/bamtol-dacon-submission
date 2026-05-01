@@ -37,11 +37,11 @@ import {
   INDICATOR_REGISTRY,
   type IndicatorId,
 } from "@/lib/indicators/registry";
+import type { Currency } from "@/lib/data/stock-meta";
 
-type Interval = "1m" | "5m" | "30m" | "1h" | "1D" | "1W" | "1MO";
+type Interval = "5m" | "30m" | "1h" | "1D" | "1W" | "1MO";
 
 const TIMEFRAMES: { id: Interval; label: string }[] = [
-  { id: "1m", label: "1분" },
   { id: "5m", label: "5분" },
   { id: "30m", label: "30분" },
   { id: "1h", label: "1시간" },
@@ -87,6 +87,12 @@ type Props = {
   /** 활성 보조지표 (controlled). */
   activeIds: IndicatorId[];
   onActiveIdsChange: (next: IndicatorId[]) => void;
+  /** 종목 native 통화 (USD/KRW). */
+  nativeCurrency: Currency;
+  /** 사용자 선택 표시 통화. native ≠ display 일 때 OHLC × fxRate. */
+  displayCurrency: Currency;
+  /** USD/KRW 환율. */
+  fxRate: number;
 };
 
 export function ChartClient({
@@ -95,6 +101,9 @@ export function ChartClient({
   onIntervalChange,
   activeIds,
   onActiveIdsChange,
+  nativeCurrency,
+  displayCurrency,
+  fxRate,
 }: Props) {
   const [state, setState] = useState<LoadState>({ kind: "idle" });
 
@@ -110,6 +119,8 @@ export function ChartClient({
   const subpaneIdxRef = useRef<number[]>([]);
   // 최근 데이터 — indicator 토글 시 재계산용.
   const lastBarsRef = useRef<ApiBar[]>([]);
+  // (code, interval) → 마지막 응답 캐시. 같은 인터벌 재요청 시 즉시 사용 + 백그라운드 refresh.
+  const cacheRef = useRef<Map<string, ApiResponse>>(new Map());
 
   // 차트 init (마운트 1회)
   useEffect(() => {
@@ -177,6 +188,26 @@ export function ChartClient({
       subpaneIdxRef.current = [];
     };
   }, []);
+
+  /** native ≠ display 일 때 OHLC × multiplier. KRW 표시 자산은 항상 1. */
+  function priceMultiplier(): number {
+    if (nativeCurrency === displayCurrency) return 1;
+    if (nativeCurrency === "USD" && displayCurrency === "KRW") return fxRate;
+    if (nativeCurrency === "KRW" && displayCurrency === "USD") return fxRate ? 1 / fxRate : 1;
+    return 1;
+  }
+
+  function convertBars(bars: ApiBar[]): ApiBar[] {
+    const m = priceMultiplier();
+    if (m === 1) return bars;
+    return bars.map((b) => ({
+      ...b,
+      open: b.open * m,
+      high: b.high * m,
+      low: b.low * m,
+      close: b.close * m,
+    }));
+  }
 
   function applyCandleVolume(bars: ApiBar[]) {
     const candle = candleRef.current;
@@ -299,10 +330,23 @@ export function ChartClient({
   activeIdsRef.current = activeIds;
 
   // 데이터 fetch (code/interval 변경 시만 — activeIds 변경은 별도 effect에서)
+  // 캐시 hit 시 즉시 그리고 SWR 패턴으로 백그라운드 refresh.
   useEffect(() => {
     let aborted = false;
     const ctrl = new AbortController();
-    setState({ kind: "loading", interval });
+    const cacheKey = `${stockCode}:${interval}`;
+    const cached = cacheRef.current.get(cacheKey);
+
+    if (cached) {
+      const conv = convertBars(cached.bars);
+      lastBarsRef.current = cached.bars;
+      applyCandleVolume(conv);
+      syncIndicators(conv, activeIdsRef.current);
+      chartRef.current?.timeScale().fitContent();
+      setState({ kind: "ready", data: cached });
+    } else {
+      setState({ kind: "loading", interval });
+    }
 
     fetch(`/api/stock/${stockCode}/ohlcv?interval=${interval}`, {
       signal: ctrl.signal,
@@ -313,15 +357,20 @@ export function ChartClient({
       })
       .then((data) => {
         if (aborted) return;
+        cacheRef.current.set(cacheKey, data);
         lastBarsRef.current = data.bars;
-        applyCandleVolume(data.bars);
-        syncIndicators(data.bars, activeIdsRef.current);
-        chartRef.current?.timeScale().fitContent();
+        const conv = convertBars(data.bars);
+        applyCandleVolume(conv);
+        syncIndicators(conv, activeIdsRef.current);
+        // 첫 로드 시에만 fitContent — 백그라운드 refresh는 사용자 줌 보존.
+        if (!cached) chartRef.current?.timeScale().fitContent();
         setState({ kind: "ready", data });
       })
       .catch((e: unknown) => {
         if (aborted) return;
         if (e instanceof DOMException && e.name === "AbortError") return;
+        // 캐시가 있으면 그대로 두고 에러는 무시 (SWR 의미)
+        if (cached) return;
         setState({
           kind: "error",
           message: e instanceof Error ? e.message : String(e),
@@ -339,9 +388,26 @@ export function ChartClient({
   // (fetch는 일으키지 않으며 fitContent도 호출하지 않아 사용자 줌 보존.)
   useEffect(() => {
     if (lastBarsRef.current.length > 0 && chartRef.current) {
-      syncIndicators(lastBarsRef.current, activeIds);
+      syncIndicators(convertBars(lastBarsRef.current), activeIds);
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeIds, syncIndicators]);
+
+  // 표시 통화 변경 시 — bars 재변환 + candle/indicator 재적용 + priceFormat 갱신.
+  useEffect(() => {
+    if (lastBarsRef.current.length === 0 || !chartRef.current) return;
+    const conv = convertBars(lastBarsRef.current);
+    applyCandleVolume(conv);
+    syncIndicators(conv, activeIdsRef.current);
+    // candlestick precision: KRW = 정수, USD = 2자리
+    candleRef.current?.applyOptions({
+      priceFormat:
+        displayCurrency === "KRW"
+          ? { type: "price", precision: 0, minMove: 1 }
+          : { type: "price", precision: 2, minMove: 0.01 },
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [displayCurrency, fxRate]);
 
   function toggleIndicator(id: IndicatorId) {
     onActiveIdsChange(
@@ -352,6 +418,7 @@ export function ChartClient({
   const meta = useMemo(() => {
     if (state.kind === "ready") {
       const last = state.data.bars[state.data.bars.length - 1];
+      const m = priceMultiplier();
       return {
         source: state.data.source,
         count: state.data.count,
@@ -359,13 +426,15 @@ export function ChartClient({
           ? {
               time:
                 typeof last.time === "string" ? last.time : isoFromUnix(last.time),
-              close: last.close,
+              close: last.close * m,
             }
           : null,
       };
     }
     return null;
-  }, [state]);
+    // priceMultiplier는 displayCurrency/fxRate에 의존
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state, displayCurrency, fxRate]);
 
   const overlays = INDICATOR_IDS.filter((id) => INDICATOR_REGISTRY[id].scope === "overlay");
   const subpanes = INDICATOR_IDS.filter((id) => INDICATOR_REGISTRY[id].scope === "subpane");
@@ -409,7 +478,9 @@ export function ChartClient({
               {meta.last && (
                 <span className="muted">
                   최근 {meta.last.time} · 종가{" "}
-                  {meta.last.close.toLocaleString("ko-KR")}
+                  {displayCurrency === "KRW"
+                    ? `${meta.last.close.toLocaleString("ko-KR", { maximumFractionDigits: 0 })}원`
+                    : `$${meta.last.close.toLocaleString("en-US", { maximumFractionDigits: 2 })}`}
                 </span>
               )}
             </>
