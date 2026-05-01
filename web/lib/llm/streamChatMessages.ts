@@ -6,14 +6,12 @@
  * 정책을 공유한다.
  */
 
-import { parseSseBlock } from "./streamChat";
+import { DONE_SENTINEL, parseSseBlock } from "./streamChat";
 
 const DEFAULT_BASE = process.env.LLM_BASE ?? "http://localhost:11434/v1";
 const DEFAULT_MODEL =
   process.env.LLM_MODEL_A9 ?? process.env.LLM_MODEL ?? "gemma3:27b";
 const DEFAULT_TIMEOUT = Number(process.env.LLM_TIMEOUT_MS ?? 30_000);
-
-const DONE_SENTINEL = " __DONE__";
 
 export type ChatMessage = {
   role: "system" | "user" | "assistant";
