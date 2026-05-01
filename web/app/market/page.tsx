@@ -1,15 +1,10 @@
 /**
- * /market — 시장 개요 (피벗 후 첫 진입 페이지, ADR-006 Q2=(b)).
+ * /market — 시장 개요. 자산군 탭(Overview/한국/미국/코인) 지원.
  *
- * 구성:
- *   1. 오늘의 핫 종목 hero 카드 — 등락률 절댓값 top 1, /stock/[code] 진입 유도.
- *   2. W0 오늘의 발견.
- *   3. W1 시장 지수 (KOSPI/KOSDAQ).
- *   4. W2 종목 히트맵 (선정 50종목, 1W/1M/3M 토글).
- *
- * 데이터:
- *   - hero: 일봉 시세 (DB) (fetchAllDailyQuotes). 실패 시 fixture 폴백.
- *   - W0~W6: app/widgets/default.tsx 재사용.
+ * 데이터 소스:
+ *   - getIndices() — 5개 지수 (DB)
+ *   - getAllMarketsQuotes() — 시장별 quotes (KR 50 + US 50 + Crypto 4)
+ *   - 기존: hot stock, anomalies, correlation (KR universe 한정)
  */
 
 import Link from "next/link";
@@ -22,6 +17,17 @@ import { CorrelationHeatmap } from "./correlation-heatmap";
 import { getCorrelationMatrix } from "@/lib/market/correlation";
 import { AnomaliesCard } from "./anomalies-card";
 import { getAnomalies } from "@/lib/market/anomalies";
+import { getIndices } from "@/lib/data/indices";
+import {
+  getAllMarketsQuotes,
+  getLatestDataDate,
+  quotesByBucket,
+  topGainers,
+  type MarketBucket,
+  type Quote,
+} from "@/lib/data/quotes-by-market";
+import { GainersGrid, IndicesRow } from "./overview-cards";
+import { MarketTabNav, parseTab, type MarketTab } from "./tab-nav";
 
 export const dynamic = "force-dynamic";
 
@@ -38,7 +44,6 @@ type HotStock = {
 };
 
 async function loadHotStock(preferCode?: string): Promise<HotStock | null> {
-  // 1순위 DB
   try {
     const map = await fetchAllDailyQuotes();
     const candidates: HotStock[] = [];
@@ -60,7 +65,6 @@ async function loadHotStock(preferCode?: string): Promise<HotStock | null> {
       });
     }
     if (candidates.length > 0) {
-      // ?hot= 으로 사용자 명시 종목이 있으면 그것을 우선.
       if (preferCode) {
         const picked = candidates.find((c) => c.code === preferCode);
         if (picked) return picked;
@@ -69,10 +73,8 @@ async function loadHotStock(preferCode?: string): Promise<HotStock | null> {
       return candidates[0];
     }
   } catch {
-    // DB 실패 → fixture 폴백
+    // fall through to fixture
   }
-
-  // fixture 폴백
   const fb: HotStock[] = [];
   for (const e of UNIVERSE) {
     const bars = getOhlcvSlice(e.code, "1Y") ?? [];
@@ -103,65 +105,212 @@ async function loadHotStock(preferCode?: string): Promise<HotStock | null> {
 }
 
 type PageProps = {
-  searchParams: Promise<{ hot?: string }>;
+  searchParams: Promise<{ hot?: string; tab?: string }>;
 };
 
 export default async function MarketPage({ searchParams }: PageProps) {
   const sp = await searchParams;
+  const tab: MarketTab = parseTab(sp.tab);
   const hotCode = sp.hot && /^\d{6}$/.test(sp.hot) ? sp.hot : undefined;
+
+  // 모든 탭에서 공통으로 필요한 데이터 (헤더의 latest data date용)
+  const allQuotes = await getAllMarketsQuotes().catch(() => [] as Quote[]);
+  const latestDate = getLatestDataDate(allQuotes);
+
+  return (
+    <main className="market-page market-grid">
+      <div className="market-main">
+        <div className="market-tabbar">
+          <MarketTabNav active={tab} preservedQuery={hotCode ? { hot: hotCode } : undefined} />
+          {latestDate && (
+            <div className="latest-date dim">
+              <span>최신 데이터:</span>
+              <span className="num">{latestDate}</span>
+            </div>
+          )}
+        </div>
+
+        {tab === "overview" && <OverviewTab quotes={allQuotes} />}
+        {tab === "kr" && <KoreaTab hotCode={hotCode} />}
+        {tab === "us" && <SimpleMarketTab bucket="US" quotes={allQuotes} title="미국 시장" hotIcon="🇺🇸" priceLabel="USD" />}
+        {tab === "crypto" && <SimpleMarketTab bucket="CRYPTO" quotes={allQuotes} title="코인 시장 (4종 PoC)" hotIcon="₿" priceLabel="USD" />}
+      </div>
+      <aside className="market-chat-area">
+        <MarketChatPanel hotCode={hotCode} hotName={undefined} date={latestDate ?? "—"} />
+      </aside>
+    </main>
+  );
+}
+
+async function OverviewTab({ quotes }: { quotes: Quote[] }) {
+  const indices = await getIndices().catch(() => []);
+  return (
+    <>
+      <IndicesRow indices={indices} />
+      <GainersGrid
+        krGainers={topGainers(quotes, "KR", 5)}
+        usGainers={topGainers(quotes, "US", 5)}
+        cryptoGainers={topGainers(quotes, "CRYPTO", 4)}
+      />
+      <section className="card overview-callout">
+        <div className="callout-body">
+          <span className="callout-tag">AI 튜터</span>
+          <span className="callout-text">
+            우측 채팅에 자연어로 질문하세요. "오늘 NVDA 왜 올랐어?" / "한미반도체에 RSI 추가" / "이 차트 백테스트 해줘"
+          </span>
+        </div>
+      </section>
+    </>
+  );
+}
+
+async function KoreaTab({ hotCode }: { hotCode?: string }) {
   const [hot, correlation, anomalies] = await Promise.all([
     loadHotStock(hotCode),
     getCorrelationMatrix().catch(() => null),
     getAnomalies().catch(() => null),
   ]);
-
   return (
-    <main className="market-page market-grid">
-      <div className="market-main">
-        {hot && <HotStockHero hot={hot} />}
+    <>
+      {hot && <HotStockHero hot={hot} />}
+      {WIDGET_REGISTRY.W0.render()}
+      <section className="grid-body">
+        <div className="col-left">{WIDGET_REGISTRY.W1.render()}</div>
+        <div className="col-right">{WIDGET_REGISTRY.W2.render()}</div>
+      </section>
 
-        {WIDGET_REGISTRY.W0.render()}
-        <section className="grid-body">
-          <div className="col-left">{WIDGET_REGISTRY.W1.render()}</div>
-          <div className="col-right">{WIDGET_REGISTRY.W2.render()}</div>
-        </section>
+      <section className="card anomaly-card">
+        <div className="card-header">
+          <div className="card-title">
+            <span className="widget-id">ALR</span>한국 — 오늘의 시장 이상징후
+          </div>
+          <div className="card-meta dim">
+            <span>4 룰 자동 탐지</span>
+            <span>·</span>
+            <span>1시간 캐시 · 종목 클릭 → 종목 페이지</span>
+          </div>
+        </div>
+        <AnomaliesCard initial={anomalies} />
+      </section>
 
-        <section className="card anomaly-card">
-          <div className="card-header">
-            <div className="card-title">
-              <span className="widget-id">ALR</span>오늘의 시장 이상징후
+      <section className="card heatmap-card">
+        <div className="card-header">
+          <div className="card-title">
+            <span className="widget-id">COR</span>한국 — 50종목 상관관계 히트맵
+          </div>
+          <div className="card-meta dim">
+            <span>1Y 일수익률 Pearson</span>
+            <span>·</span>
+            <span>섹터순 정렬 · 셀 클릭 → 종목 페이지</span>
+          </div>
+        </div>
+        <CorrelationHeatmap initial={correlation} />
+      </section>
+    </>
+  );
+}
+
+function SimpleMarketTab({
+  bucket,
+  quotes,
+  title,
+  hotIcon,
+  priceLabel,
+}: {
+  bucket: MarketBucket;
+  quotes: Quote[];
+  title: string;
+  hotIcon: string;
+  priceLabel: string;
+}) {
+  const market = quotesByBucket(quotes, bucket);
+  const sorted = market.slice().sort((a, b) => Math.abs(b.changePct) - Math.abs(a.changePct));
+  const hero = sorted[0];
+  return (
+    <>
+      {hero && (
+        <section className={`hot-hero hot-hero-${hero.changePct > 0 ? "pos" : hero.changePct < 0 ? "neg" : "neu"}`}>
+          <div className="hot-hero-label">
+            <span className="hot-hero-tag">{hotIcon} {title} — 오늘의 핫 종목</span>
+            <span className="muted">{hero.asOf} · {hero.market} · {hero.sector || "—"}</span>
+          </div>
+          <div className="hot-hero-body">
+            <div className="hot-hero-name">
+              <span className="hot-hero-stock-name">{hero.name}</span>
+              <span className="hot-hero-stock-code">{hero.code}</span>
             </div>
-            <div className="card-meta dim">
-              <span>4 룰 자동 탐지</span>
-              <span>·</span>
-              <span>1시간 캐시 · 종목 클릭 → 종목 페이지</span>
+            <div className="hot-hero-price">
+              <span className="num hot-hero-price-num">
+                {bucket === "KR" ? hero.last.toLocaleString("ko-KR") : `$${hero.last.toLocaleString("en-US", { maximumFractionDigits: 2 })}`}
+              </span>
+              <span className={`hot-hero-change ${hero.changePct > 0 ? "pos" : hero.changePct < 0 ? "neg" : "neu"}`}>
+                <span className="num">
+                  {hero.change > 0 ? "+" : hero.change < 0 ? "−" : ""}{Math.abs(hero.change).toLocaleString("en-US", { maximumFractionDigits: 2 })}
+                </span>
+                <span className="num">
+                  ({hero.change > 0 ? "+" : ""}{hero.changePct.toFixed(2)}%)
+                </span>
+              </span>
             </div>
           </div>
-          <AnomaliesCard initial={anomalies} />
-        </section>
-
-        <section className="card heatmap-card">
-          <div className="card-header">
-            <div className="card-title">
-              <span className="widget-id">COR</span>50종목 상관관계 히트맵
-            </div>
-            <div className="card-meta dim">
-              <span>1Y 일수익률 Pearson</span>
-              <span>·</span>
-              <span>섹터순 정렬 · 셀 클릭 → 종목 페이지</span>
-            </div>
+          <div className="hot-hero-cta">
+            <Link href={`/stock/${hero.code}`} className="hot-hero-btn">
+              {hero.name} 차트 보기 →
+            </Link>
           </div>
-          <CorrelationHeatmap initial={correlation} />
         </section>
-      </div>
-      <aside className="market-chat-area">
-        <MarketChatPanel
-          hotCode={hot?.code}
-          hotName={hot?.name}
-          date={hot?.date ?? "—"}
-        />
-      </aside>
-    </main>
+      )}
+
+      <section className="card">
+        <div className="card-header">
+          <div className="card-title">
+            <span className="widget-id">{bucket === "CRYPTO" ? "CRP" : "EQT"}</span>
+            {title} — 변동률 순위
+          </div>
+          <div className="card-meta dim">
+            <span>{market.length}종 · 일봉 종가 기준</span>
+          </div>
+        </div>
+        <table className="gainer-table">
+          <thead>
+            <tr>
+              <th>종목</th>
+              <th>섹터</th>
+              <th className="num-col">{priceLabel}</th>
+              <th className="num-col">변동률</th>
+            </tr>
+          </thead>
+          <tbody>
+            {sorted.map((q) => (
+              <tr key={q.code}>
+                <td>
+                  <Link href={`/stock/${q.code}`} className="stock-link">
+                    <span className="stock-name">{q.name}</span>
+                    <span className="stock-code">{q.code}</span>
+                  </Link>
+                </td>
+                <td className="dim">{q.sector || "—"}</td>
+                <td className="num num-col">
+                  {bucket === "KR" ? q.last.toLocaleString("ko-KR") : `$${q.last.toLocaleString("en-US", { maximumFractionDigits: 2 })}`}
+                </td>
+                <td className={`num num-col ${q.changePct > 0 ? "pos" : q.changePct < 0 ? "neg" : "neu"}`}>
+                  {q.changePct > 0 ? "+" : ""}{q.changePct.toFixed(2)}%
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </section>
+
+      <section className="card overview-callout">
+        <div className="callout-body">
+          <span className="callout-tag">Skills.md 범용성</span>
+          <span className="callout-text">
+            ALR/COR 등 고급 분석 카드는 현재 한국 50종목 universe 한정 PoC. 동일 분석 룰 (RSI 과매도 / 볼륨 폭증 / Pearson 상관)을 본 시장에 그대로 적용 가능 — Skills.md 자산군 무관 설계.
+          </span>
+        </div>
+      </section>
+    </>
   );
 }
 

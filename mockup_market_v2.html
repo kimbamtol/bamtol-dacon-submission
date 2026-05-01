@@ -1,0 +1,432 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<title>Mockup — /market v2 (자산군 확장 후)</title>
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  body { font-family: -apple-system, "Pretendard", "Segoe UI", system-ui, sans-serif; background: #0b0f17; color: #e5e7eb; }
+  .num { font-variant-numeric: tabular-nums; font-feature-settings: "tnum"; }
+  .pos { color: #34d399; }
+  .neg { color: #f87171; }
+  .neu { color: #94a3b8; }
+  .card { background: #111827; border: 1px solid #1f2937; border-radius: 12px; }
+  .card-h { padding: 14px 16px; border-bottom: 1px solid #1f2937; display: flex; align-items: center; gap: 8px; }
+  .badge { font-size: 11px; padding: 2px 6px; border-radius: 4px; background: #1f2937; color: #93c5fd; font-weight: 600; }
+  .tab-active { background: #1e3a8a; color: #fff; border-color: #2563eb; }
+  .tab { padding: 8px 18px; border-radius: 8px; border: 1px solid #1f2937; cursor: pointer; font-weight: 600; }
+  .tab:not(.tab-active):hover { background: #111827; }
+  .spark { width: 100%; height: 36px; }
+  .heatcell { width: 32px; height: 32px; display: inline-block; vertical-align: middle; border-radius: 3px; margin: 1px; }
+  .heatcell-tiny { width: 8px; height: 8px; display: inline-block; vertical-align: middle; border-radius: 1px; }
+  .heat-label-y { display: inline-block; width: 80px; text-align: right; padding-right: 8px; color: #94a3b8; font-size: 11px; }
+  .heat-label-x { display: inline-block; width: 34px; transform: rotate(-45deg); transform-origin: left top; text-align: left; color: #94a3b8; font-size: 10px; white-space: nowrap; }
+  .demo-banner { background: linear-gradient(90deg, #1e3a8a, #1e1b4b); }
+  details > summary { list-style: none; cursor: pointer; }
+  details > summary::-webkit-details-marker { display: none; }
+</style>
+</head>
+<body class="min-h-screen">
+
+<!-- 상단 헤더 -->
+<header class="border-b border-gray-800 bg-[#0b0f17]/80 backdrop-blur">
+  <div class="max-w-[1400px] mx-auto px-6 py-3 flex items-center gap-6">
+    <div class="font-black text-lg">🌰 주식하는 밤톨이</div>
+    <nav class="flex gap-4 text-sm text-gray-400">
+      <span class="text-white font-semibold">시장 개요</span>
+      <span>전략 비교</span>
+      <span>백테스팅</span>
+      <span>관심 종목</span>
+      <span>탐색</span>
+    </nav>
+    <div class="ml-auto flex items-center gap-3 text-xs">
+      <span class="text-gray-500">최신 데이터:</span>
+      <span class="num text-emerald-400 font-semibold">2026-04-30 16:00 KST</span>
+      <span class="text-gray-600">|</span>
+      <span class="text-gray-500">마지막 갱신:</span>
+      <span class="num text-gray-300">2시간 전</span>
+    </div>
+  </div>
+</header>
+
+<!-- 자산군 탭 -->
+<div class="max-w-[1400px] mx-auto px-6 pt-5">
+  <div class="flex items-center gap-2">
+    <button class="tab tab-active" onclick="switchTab('overview', this)">📊 Overview</button>
+    <button class="tab" onclick="switchTab('korea', this)">🇰🇷 한국</button>
+    <button class="tab" onclick="switchTab('us', this)">🇺🇸 미국</button>
+    <button class="tab" onclick="switchTab('crypto', this)">₿ 코인</button>
+    <span class="ml-auto text-xs text-gray-500">탭 전환 시 핫종목 / W0 / W1·W2 / ALR / COR 카드가 해당 시장 데이터로 자동 갱신</span>
+  </div>
+</div>
+
+<!-- ============================== OVERVIEW 탭 ============================== -->
+<main id="tab-overview" class="tab-panel max-w-[1400px] mx-auto px-6 py-6 space-y-6">
+
+  <!-- 시장 지수 5종 -->
+  <section class="card">
+    <div class="card-h">
+      <span class="badge">IDX</span>
+      <span class="font-semibold">시장 지수 한눈에</span>
+      <span class="ml-auto text-xs text-gray-500">3개 시장 · 5개 지수 · 일봉 종가</span>
+    </div>
+    <div class="grid grid-cols-5 divide-x divide-gray-800">
+      <!-- KOSPI -->
+      <div class="p-4">
+        <div class="text-xs text-gray-400 mb-1">KOSPI</div>
+        <div class="num text-xl font-bold">2,847.31</div>
+        <div class="num pos text-sm">+18.42 (+0.65%)</div>
+        <svg class="spark mt-2" viewBox="0 0 100 36" preserveAspectRatio="none">
+          <polyline fill="none" stroke="#34d399" stroke-width="1.5" points="0,28 10,26 20,22 30,24 40,18 50,20 60,15 70,12 80,14 90,10 100,8"/>
+        </svg>
+      </div>
+      <!-- KOSDAQ -->
+      <div class="p-4">
+        <div class="text-xs text-gray-400 mb-1">KOSDAQ</div>
+        <div class="num text-xl font-bold">764.18</div>
+        <div class="num neg text-sm">−3.21 (−0.42%)</div>
+        <svg class="spark mt-2" viewBox="0 0 100 36" preserveAspectRatio="none">
+          <polyline fill="none" stroke="#f87171" stroke-width="1.5" points="0,12 10,14 20,11 30,16 40,18 50,20 60,22 70,24 80,21 90,26 100,28"/>
+        </svg>
+      </div>
+      <!-- S&P 500 -->
+      <div class="p-4">
+        <div class="text-xs text-gray-400 mb-1">S&P 500</div>
+        <div class="num text-xl font-bold">5,921.47</div>
+        <div class="num pos text-sm">+34.18 (+0.58%)</div>
+        <svg class="spark mt-2" viewBox="0 0 100 36" preserveAspectRatio="none">
+          <polyline fill="none" stroke="#34d399" stroke-width="1.5" points="0,30 10,28 20,25 30,22 40,24 50,18 60,15 70,17 80,12 90,10 100,8"/>
+        </svg>
+      </div>
+      <!-- NASDAQ -->
+      <div class="p-4">
+        <div class="text-xs text-gray-400 mb-1">NASDAQ Composite</div>
+        <div class="num text-xl font-bold">19,374.20</div>
+        <div class="num pos text-sm">+128.42 (+0.67%)</div>
+        <svg class="spark mt-2" viewBox="0 0 100 36" preserveAspectRatio="none">
+          <polyline fill="none" stroke="#34d399" stroke-width="1.5" points="0,32 10,28 20,30 30,24 40,22 50,18 60,20 70,14 80,11 90,8 100,6"/>
+        </svg>
+      </div>
+      <!-- Crypto Market Cap -->
+      <div class="p-4">
+        <div class="text-xs text-gray-400 mb-1">Crypto Market Cap</div>
+        <div class="num text-xl font-bold">$2.48T</div>
+        <div class="num neg text-sm">−$42B (−1.67%)</div>
+        <div class="text-xs text-gray-500 mt-1">BTC dominance: <span class="num text-amber-400">52.4%</span></div>
+        <svg class="spark mt-1" viewBox="0 0 100 36" preserveAspectRatio="none">
+          <polyline fill="none" stroke="#f87171" stroke-width="1.5" points="0,8 10,12 20,10 30,14 40,18 50,16 60,20 70,24 80,22 90,26 100,28"/>
+        </svg>
+      </div>
+    </div>
+  </section>
+
+  <!-- 시장별 top gainers 3개 컬럼 -->
+  <section class="grid grid-cols-3 gap-6">
+
+    <!-- 한국 top gainers -->
+    <div class="card">
+      <div class="card-h">
+        <span class="badge">🇰🇷</span>
+        <span class="font-semibold">한국 — 오늘의 급등</span>
+        <span class="ml-auto text-xs text-gray-500">50종목 중 top 5</span>
+      </div>
+      <table class="w-full text-sm">
+        <thead><tr class="text-gray-400 text-xs"><th class="text-left p-2 pl-4">종목</th><th class="text-right p-2">종가</th><th class="text-right p-2 pr-4">변동률</th></tr></thead>
+        <tbody class="divide-y divide-gray-800">
+          <tr><td class="p-2 pl-4">한미반도체 <span class="text-gray-500 text-xs">042700</span></td><td class="num text-right">142,800</td><td class="num pos text-right pr-4">+8.74%</td></tr>
+          <tr><td class="p-2 pl-4">SK하이닉스 <span class="text-gray-500 text-xs">000660</span></td><td class="num text-right">208,500</td><td class="num pos text-right pr-4">+5.21%</td></tr>
+          <tr><td class="p-2 pl-4">에코프로비엠 <span class="text-gray-500 text-xs">247540</span></td><td class="num text-right">187,400</td><td class="num pos text-right pr-4">+4.18%</td></tr>
+          <tr><td class="p-2 pl-4">삼성SDI <span class="text-gray-500 text-xs">006400</span></td><td class="num text-right">412,000</td><td class="num pos text-right pr-4">+3.42%</td></tr>
+          <tr><td class="p-2 pl-4">셀트리온 <span class="text-gray-500 text-xs">068270</span></td><td class="num text-right">218,500</td><td class="num pos text-right pr-4">+2.87%</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- 미국 top gainers -->
+    <div class="card">
+      <div class="card-h">
+        <span class="badge">🇺🇸</span>
+        <span class="font-semibold">미국 — 오늘의 급등</span>
+        <span class="ml-auto text-xs text-gray-500">50종목 중 top 5</span>
+      </div>
+      <table class="w-full text-sm">
+        <thead><tr class="text-gray-400 text-xs"><th class="text-left p-2 pl-4">종목</th><th class="text-right p-2">종가</th><th class="text-right p-2 pr-4">변동률</th></tr></thead>
+        <tbody class="divide-y divide-gray-800">
+          <tr><td class="p-2 pl-4">NVIDIA <span class="text-gray-500 text-xs">NVDA</span></td><td class="num text-right">$214.30</td><td class="num pos text-right pr-4">+6.42%</td></tr>
+          <tr><td class="p-2 pl-4">Tesla <span class="text-gray-500 text-xs">TSLA</span></td><td class="num text-right">$287.10</td><td class="num pos text-right pr-4">+4.81%</td></tr>
+          <tr><td class="p-2 pl-4">AMD <span class="text-gray-500 text-xs">AMD</span></td><td class="num text-right">$178.42</td><td class="num pos text-right pr-4">+3.74%</td></tr>
+          <tr><td class="p-2 pl-4">Meta <span class="text-gray-500 text-xs">META</span></td><td class="num text-right">$582.18</td><td class="num pos text-right pr-4">+2.91%</td></tr>
+          <tr><td class="p-2 pl-4">Apple <span class="text-gray-500 text-xs">AAPL</span></td><td class="num text-right">$232.48</td><td class="num pos text-right pr-4">+1.84%</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- 코인 24h ranking -->
+    <div class="card">
+      <div class="card-h">
+        <span class="badge">₿</span>
+        <span class="font-semibold">코인 — 오늘의 변동 (KST)</span>
+        <span class="ml-auto text-xs text-gray-500">4종</span>
+      </div>
+      <table class="w-full text-sm">
+        <thead><tr class="text-gray-400 text-xs"><th class="text-left p-2 pl-4">종목</th><th class="text-right p-2">USD</th><th class="text-right p-2 pr-4">변동률</th></tr></thead>
+        <tbody class="divide-y divide-gray-800">
+          <tr><td class="p-2 pl-4">Solana <span class="text-gray-500 text-xs">SOL</span></td><td class="num text-right">$214.30</td><td class="num pos text-right pr-4">+5.42%</td></tr>
+          <tr><td class="p-2 pl-4">XRP <span class="text-gray-500 text-xs">XRP</span></td><td class="num text-right">$2.48</td><td class="num pos text-right pr-4">+2.18%</td></tr>
+          <tr><td class="p-2 pl-4">Ethereum <span class="text-gray-500 text-xs">ETH</span></td><td class="num text-right">$3,847.20</td><td class="num neg text-right pr-4">−1.42%</td></tr>
+          <tr><td class="p-2 pl-4">Bitcoin <span class="text-gray-500 text-xs">BTC</span></td><td class="num text-right">$68,420.00</td><td class="num neg text-right pr-4">−2.18%</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- AI 코파일럿 안내 -->
+  <section class="card demo-banner">
+    <div class="p-5 flex items-center gap-4">
+      <div class="text-2xl">🤖</div>
+      <div class="flex-1">
+        <div class="font-semibold text-white">AI 코파일럿이 항상 우측에 대기 중</div>
+        <div class="text-sm text-gray-300 mt-1">"오늘 NVDA 왜 올랐어?" / "한미반도체에 RSI 추가" / "이 차트 백테스트 해줘" — 자연어로 분석·차트조작·백테스트 호출</div>
+      </div>
+      <button class="px-4 py-2 bg-white/10 rounded-lg text-sm font-semibold">채팅 열기 →</button>
+    </div>
+  </section>
+
+</main>
+
+<!-- ============================== 한국 탭 ============================== -->
+<main id="tab-korea" class="tab-panel hidden max-w-[1400px] mx-auto px-6 py-6 space-y-6">
+
+  <!-- 핫 종목 hero -->
+  <section class="card border-l-4 border-emerald-500 p-6">
+    <div class="flex items-center gap-2 text-xs text-gray-400 mb-3">
+      <span class="font-semibold text-emerald-400">오늘의 핫 종목</span>
+      <span>· 한국 50종목 톱 · 2026-04-30 · 출처 StockNote DB</span>
+    </div>
+    <div class="flex items-center gap-4">
+      <div>
+        <div class="text-2xl font-bold">한미반도체 <span class="text-gray-500 text-base num">042700</span> <span class="badge ml-2">KOSDAQ</span> <span class="text-xs text-gray-500 ml-1">반도체</span></div>
+      </div>
+      <div class="ml-auto text-right">
+        <div class="num text-3xl font-bold">142,800</div>
+        <div class="num pos text-lg">+11,480 (+8.74%)</div>
+      </div>
+      <a href="#" class="ml-4 px-4 py-2 bg-emerald-500/20 text-emerald-300 rounded-lg font-semibold">차트 보기 →</a>
+    </div>
+  </section>
+
+  <!-- W0/W1·W2 -->
+  <section class="grid grid-cols-2 gap-6">
+    <div class="card p-4">
+      <div class="flex items-center gap-2 mb-2"><span class="badge">W0</span><span class="font-semibold">오늘의 발견</span></div>
+      <div class="text-sm text-gray-300">Sector rotation: 반도체·이차전지 강세, 금융 약세. 외국인 순매수 +3,420억.</div>
+    </div>
+    <div class="card p-4">
+      <div class="flex items-center gap-2 mb-2"><span class="badge">W1</span><span class="font-semibold">한국 지수</span></div>
+      <div class="grid grid-cols-2 gap-3">
+        <div><div class="text-xs text-gray-400">KOSPI</div><div class="num text-lg font-bold">2,847.31</div><div class="num pos text-sm">+0.65%</div></div>
+        <div><div class="text-xs text-gray-400">KOSDAQ</div><div class="num text-lg font-bold">764.18</div><div class="num neg text-sm">−0.42%</div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ALR -->
+  <section class="card">
+    <div class="card-h"><span class="badge">ALR</span><span class="font-semibold">한국 — 오늘의 시장 이상징후</span><span class="ml-auto text-xs text-gray-500">4 룰 자동 탐지 · 1시간 캐시</span></div>
+    <div class="grid grid-cols-4 divide-x divide-gray-800">
+      <div class="p-4"><div class="text-xs text-gray-400 mb-2">RSI 과매도 (&lt;30)</div><div class="text-sm">현대차 <span class="text-gray-500 text-xs">005380</span></div><div class="text-sm">기아 <span class="text-gray-500 text-xs">000270</span></div></div>
+      <div class="p-4"><div class="text-xs text-gray-400 mb-2">거래량 폭증 (×2)</div><div class="text-sm">한미반도체 <span class="text-gray-500 text-xs">042700</span></div><div class="text-sm">에코프로비엠 <span class="text-gray-500 text-xs">247540</span></div></div>
+      <div class="p-4"><div class="text-xs text-gray-400 mb-2">30일 신저점</div><div class="text-sm">셀트리온헬스케어 <span class="text-gray-500 text-xs">091990</span></div></div>
+      <div class="p-4"><div class="text-xs text-gray-400 mb-2">시장 괴리 |α|≥30%p</div><div class="text-sm">한미반도체 <span class="num text-emerald-400">+34%p</span></div></div>
+    </div>
+  </section>
+
+  <!-- COR -->
+  <section class="card">
+    <div class="card-h"><span class="badge">COR</span><span class="font-semibold">한국 — 핵심 10종목 상관관계 히트맵</span><span class="ml-auto text-xs text-gray-500">1Y 일수익률 Pearson · 섹터순 정렬 · 50종목 전체는 별도 탭</span></div>
+    <div class="p-4">
+      <div id="heatmap-korea" class="text-xs"></div>
+      <div class="text-xs text-gray-500 mt-3 flex items-center gap-3">
+        <span>색상:</span>
+        <span class="heatcell-tiny" style="background:#ef4444"></span><span>음의 상관 ≤ −0.3</span>
+        <span class="heatcell-tiny ml-3" style="background:#374151"></span><span>약한 양 (median)</span>
+        <span class="heatcell-tiny ml-3" style="background:#10b981"></span><span>강한 양 ≥ +0.6</span>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<!-- ============================== 미국 탭 ============================== -->
+<main id="tab-us" class="tab-panel hidden max-w-[1400px] mx-auto px-6 py-6 space-y-6">
+
+  <section class="card border-l-4 border-blue-500 p-6">
+    <div class="flex items-center gap-2 text-xs text-gray-400 mb-3">
+      <span class="font-semibold text-blue-400">Today's Hot Stock</span>
+      <span>· 미국 50종목 (섹터균형) · 2026-04-30 (NYSE close) · 출처 yfinance</span>
+    </div>
+    <div class="flex items-center gap-4">
+      <div>
+        <div class="text-2xl font-bold">NVIDIA <span class="text-gray-500 text-base num">NVDA</span> <span class="badge ml-2">NASDAQ</span> <span class="text-xs text-gray-500 ml-1">Semiconductor</span></div>
+      </div>
+      <div class="ml-auto text-right">
+        <div class="num text-3xl font-bold">$214.30</div>
+        <div class="num pos text-lg">+$12.92 (+6.42%)</div>
+      </div>
+      <a href="#" class="ml-4 px-4 py-2 bg-blue-500/20 text-blue-300 rounded-lg font-semibold">차트 보기 →</a>
+    </div>
+  </section>
+
+  <section class="grid grid-cols-2 gap-6">
+    <div class="card p-4">
+      <div class="flex items-center gap-2 mb-2"><span class="badge">W0</span><span class="font-semibold">Today's Highlights</span></div>
+      <div class="text-sm text-gray-300">Tech rally on AI capex narrative. Semis +3.2%. 채권 yields ↓ Fed dovish 시사.</div>
+    </div>
+    <div class="card p-4">
+      <div class="flex items-center gap-2 mb-2"><span class="badge">W1</span><span class="font-semibold">미국 지수</span></div>
+      <div class="grid grid-cols-2 gap-3">
+        <div><div class="text-xs text-gray-400">S&P 500</div><div class="num text-lg font-bold">5,921.47</div><div class="num pos text-sm">+0.58%</div></div>
+        <div><div class="text-xs text-gray-400">NASDAQ</div><div class="num text-lg font-bold">19,374.20</div><div class="num pos text-sm">+0.67%</div></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-h"><span class="badge">ALR</span><span class="font-semibold">미국 — Market Anomalies</span><span class="ml-auto text-xs text-gray-500">동일한 4룰 자동 적용 · 자산군 무관 적용 = 범용성 신호</span></div>
+    <div class="grid grid-cols-4 divide-x divide-gray-800">
+      <div class="p-4"><div class="text-xs text-gray-400 mb-2">RSI Oversold (&lt;30)</div><div class="text-sm">Boeing <span class="text-gray-500 text-xs">BA</span></div></div>
+      <div class="p-4"><div class="text-xs text-gray-400 mb-2">Volume Spike (×2)</div><div class="text-sm">NVIDIA <span class="text-gray-500 text-xs">NVDA</span></div><div class="text-sm">Tesla <span class="text-gray-500 text-xs">TSLA</span></div></div>
+      <div class="p-4"><div class="text-xs text-gray-400 mb-2">30-day Low</div><div class="text-sm">Pfizer <span class="text-gray-500 text-xs">PFE</span></div></div>
+      <div class="p-4"><div class="text-xs text-gray-400 mb-2">Market α ≥ ±30%p</div><div class="text-sm">NVDA <span class="num pos">+42%p</span></div></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-h"><span class="badge">COR</span><span class="font-semibold">미국 — 핵심 10종목 상관관계 히트맵</span><span class="ml-auto text-xs text-gray-500">1Y daily returns Pearson · 섹터순</span></div>
+    <div class="p-4"><div id="heatmap-us" class="text-xs"></div></div>
+  </section>
+
+</main>
+
+<!-- ============================== 코인 탭 ============================== -->
+<main id="tab-crypto" class="tab-panel hidden max-w-[1400px] mx-auto px-6 py-6 space-y-6">
+
+  <section class="card demo-banner">
+    <div class="p-4 flex items-center gap-3 text-sm">
+      <span class="text-amber-300">⏰</span>
+      <span>코인은 24/7 거래 — 매일 06:00 KST(미국장 마감 직후) 1회 일봉 종가 스냅샷. 변동률 기준 = KST 일자.</span>
+    </div>
+  </section>
+
+  <section class="grid grid-cols-4 gap-6">
+    <div class="card p-4">
+      <div class="text-xs text-gray-400 mb-1">Bitcoin</div>
+      <div class="num text-2xl font-bold">$68,420</div>
+      <div class="num neg">−$1,524 (−2.18%)</div>
+      <svg class="spark mt-3" viewBox="0 0 100 36" preserveAspectRatio="none"><polyline fill="none" stroke="#f87171" stroke-width="1.5" points="0,8 10,12 20,10 30,14 40,18 50,16 60,20 70,24 80,22 90,26 100,28"/></svg>
+      <div class="text-xs text-gray-500 mt-2">시총 $1.35T · dominance 52.4%</div>
+    </div>
+    <div class="card p-4">
+      <div class="text-xs text-gray-400 mb-1">Ethereum</div>
+      <div class="num text-2xl font-bold">$3,847</div>
+      <div class="num neg">−$55 (−1.42%)</div>
+      <svg class="spark mt-3" viewBox="0 0 100 36" preserveAspectRatio="none"><polyline fill="none" stroke="#f87171" stroke-width="1.5" points="0,10 10,12 20,14 30,12 40,16 50,18 60,16 70,20 80,22 90,24 100,26"/></svg>
+      <div class="text-xs text-gray-500 mt-2">시총 $462B</div>
+    </div>
+    <div class="card p-4">
+      <div class="text-xs text-gray-400 mb-1">Solana</div>
+      <div class="num text-2xl font-bold">$214.30</div>
+      <div class="num pos">+$11.02 (+5.42%)</div>
+      <svg class="spark mt-3" viewBox="0 0 100 36" preserveAspectRatio="none"><polyline fill="none" stroke="#34d399" stroke-width="1.5" points="0,28 10,26 20,22 30,20 40,18 50,15 60,14 70,10 80,12 90,8 100,6"/></svg>
+      <div class="text-xs text-gray-500 mt-2">시총 $98B</div>
+    </div>
+    <div class="card p-4">
+      <div class="text-xs text-gray-400 mb-1">XRP</div>
+      <div class="num text-2xl font-bold">$2.48</div>
+      <div class="num pos">+$0.05 (+2.18%)</div>
+      <svg class="spark mt-3" viewBox="0 0 100 36" preserveAspectRatio="none"><polyline fill="none" stroke="#34d399" stroke-width="1.5" points="0,24 10,22 20,20 30,22 40,18 50,20 60,16 70,18 80,14 90,12 100,10"/></svg>
+      <div class="text-xs text-gray-500 mt-2">시총 $142B</div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-h"><span class="badge">ALR</span><span class="font-semibold">코인 — Anomalies (4종)</span></div>
+    <div class="grid grid-cols-4 divide-x divide-gray-800">
+      <div class="p-4"><div class="text-xs text-gray-400 mb-2">RSI Oversold</div><div class="text-sm text-gray-500">없음</div></div>
+      <div class="p-4"><div class="text-xs text-gray-400 mb-2">Volume Spike</div><div class="text-sm">SOL +180% vol</div></div>
+      <div class="p-4"><div class="text-xs text-gray-400 mb-2">30-day Low</div><div class="text-sm text-gray-500">없음</div></div>
+      <div class="p-4"><div class="text-xs text-gray-400 mb-2">vs BTC α ≥ ±30%p</div><div class="text-sm">SOL <span class="num pos">+38%p</span></div></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-h"><span class="badge">CMP</span><span class="font-semibold">코인 4종 vs BTC 누적 수익률 (1Y)</span></div>
+    <div class="p-4 text-center text-xs text-gray-500">[lightweight-charts 4-line overlay — BTC=baseline, ETH/SOL/XRP relative]</div>
+  </section>
+
+</main>
+
+<!-- 하단 안내 -->
+<footer class="max-w-[1400px] mx-auto px-6 py-8 text-xs text-gray-500 border-t border-gray-800 mt-8">
+  <div class="grid grid-cols-3 gap-6">
+    <div>
+      <div class="font-semibold text-gray-400 mb-2">자동 데이터 수집</div>
+      <div>한국 16:00 KST · 미국 06:00 KST(DST 시 05:00) · 코인은 미국 timer에 동봉</div>
+    </div>
+    <div>
+      <div class="font-semibold text-gray-400 mb-2">데이터 출처</div>
+      <div>한국: KIS REST API · 미국: yfinance · 코인: CoinGecko · 지수: yfinance</div>
+    </div>
+    <div>
+      <div class="font-semibold text-gray-400 mb-2">면책</div>
+      <div>50종목 한정 · 투자 자문 아님 · 데이터 정정 시 익일 자동 반영</div>
+    </div>
+  </div>
+</footer>
+
+<script>
+  // 탭 전환
+  function switchTab(name, btn) {
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+    document.getElementById('tab-' + name).classList.remove('hidden');
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('tab-active'));
+    btn.classList.add('tab-active');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  // 더미 히트맵 (한국·미국 핵심 10종목)
+  function buildHeatmap(id, labels) {
+    const n = labels.length;
+    const colors = ['#ef4444', '#f97316', '#374151', '#22d3ee', '#10b981'];
+    const out = [];
+    // 헤더 (X축 라벨)
+    out.push('<div style="margin-left:88px;margin-bottom:30px;height:0">');
+    for (let j = 0; j < n; j++) {
+      out.push(`<span class="heat-label-x">${labels[j]}</span>`);
+    }
+    out.push('</div>');
+    // 본체
+    for (let i = 0; i < n; i++) {
+      const row = [`<div style="white-space:nowrap;line-height:34px"><span class="heat-label-y">${labels[i]}</span>`];
+      for (let j = 0; j < n; j++) {
+        let c, val;
+        if (i === j) { c = '#065f46'; val = '1.00'; }
+        else {
+          const v = Math.sin(i * 0.7 + j * 0.5) * 0.5 + 0.5;
+          c = colors[Math.floor(v * (colors.length - 0.01))];
+          val = (v * 1.6 - 0.6).toFixed(2);
+        }
+        row.push(`<span class="heatcell" style="background:${c}" title="${labels[i]} × ${labels[j]} = ${val}"></span>`);
+      }
+      row.push('</div>');
+      out.push(row.join(''));
+    }
+    document.getElementById(id).innerHTML = out.join('');
+  }
+  buildHeatmap('heatmap-korea', ['삼성전자','SK하이닉스','한미반도체','LG에너지','삼성SDI','현대차','기아','셀트리온','네이버','카카오']);
+  buildHeatmap('heatmap-us', ['AAPL','MSFT','NVDA','GOOGL','META','AMZN','TSLA','AMD','JPM','XOM']);
+</script>
+
+</body>
+</html>
