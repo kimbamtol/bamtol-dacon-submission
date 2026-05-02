@@ -2093,7 +2093,50 @@ main.stock-page {
   display: flex;
   gap: 6px;
   margin: 0;
+  position: relative;
 }
+/* # sentinel 액션 모드 시각 강조 (#21). textarea 시작이 '#'이면 form에 .is-action-mode 부착. */
+.chat-stub.is-action-mode .chat-input {
+  border-color: var(--accent-action, #f5a623);
+  background: rgba(245, 166, 35, 0.06);
+}
+.chat-stub.is-action-mode .chat-send-active {
+  background: var(--accent-action, #f5a623);
+  border-color: var(--accent-action, #f5a623);
+  color: #1a1a1a;
+}
+.chat-action-mode-label {
+  position: absolute;
+  top: -10px;
+  left: 6px;
+  background: var(--accent-action, #f5a623);
+  color: #1a1a1a;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 3px;
+  letter-spacing: 0.04em;
+  z-index: 1;
+  pointer-events: none;
+}
+/* # sentinel 안내 — input 위 작은 라인. 항상 보이는 hint. */
+.chat-mode-hint {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 2px 6px;
+  font-size: 11px;
+  color: var(--text-tertiary);
+}
+.chat-mode-hint code {
+  background: var(--bg-surface-3, rgba(255, 255, 255, 0.05));
+  padding: 0 4px;
+  border-radius: 2px;
+  font-size: 0.95em;
+  color: var(--accent-action, #f5a623);
+  font-weight: 600;
+}
+.chat-mode-hint-sep { opacity: 0.5; }
 .chat-input {
   flex: 1;
   height: 36px;

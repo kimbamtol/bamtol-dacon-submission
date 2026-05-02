@@ -382,13 +382,22 @@ export function StrategyChatPanel({
         ))}
       </div>
 
+      <div className="chat-mode-hint">
+        <span>💬 자연어는 답변</span>
+        <span className="chat-mode-hint-sep">·</span>
+        <span><code>#</code>으로 시작하면 액션</span>
+      </div>
+
       <form
-        className="chat-stub"
+        className={`chat-stub${input.trimStart().startsWith("#") ? " is-action-mode" : ""}`}
         onSubmit={(e) => {
           e.preventDefault();
           send(input);
         }}
       >
+        {input.trimStart().startsWith("#") && (
+          <span className="chat-action-mode-label" aria-hidden>⚡ ACTION</span>
+        )}
         <textarea
           className="chat-input chat-input-active chat-input-multiline"
           placeholder={placeholder}
