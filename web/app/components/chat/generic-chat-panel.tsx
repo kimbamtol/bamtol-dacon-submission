@@ -501,6 +501,18 @@ function ChatMessageView<TAction extends { kind: string }>({
       ? message.action.error
       : null;
 
+  // 본문 비고 액션만 emit한 경우 — explanation을 fallback 본문으로 표시.
+  // LLM이 [본문 의무] 룰을 따르지 않아도 사용자가 맥락을 받도록 안전망.
+  const fallbackExplanation =
+    !message.display &&
+    !message.pending &&
+    message.action &&
+    message.action.ok &&
+    message.action.action.kind !== noActionKind
+      ? (message.action.action as { explanation?: unknown }).explanation
+      : null;
+  const hasFallback = typeof fallbackExplanation === "string" && fallbackExplanation.length > 0;
+
   return (
     <div className={`chat-msg chat-msg-${message.role}`}>
       <div className="chat-msg-body">
@@ -508,6 +520,12 @@ function ChatMessageView<TAction extends { kind: string }>({
           message.display
         ) : message.pending ? (
           <span className="chat-typing">…</span>
+        ) : hasFallback ? (
+          <>
+            <span className="muted">(본문 없이 액션만 제안 — 아래 카드 확인)</span>
+            <br />
+            {fallbackExplanation as string}
+          </>
         ) : (
           <span className="muted">(빈 응답)</span>
         )}
