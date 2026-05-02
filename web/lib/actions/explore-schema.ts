@@ -162,19 +162,21 @@ export function buildExploreActionGuide(nonce: string): string {
   return [
     "[종목 탐색 액션 envelope]",
     `형식: <<<ACTION:${nonce}>>>{단일 JSON}<<<END:${nonce}>>>`,
-    `  { "kind": "filter_sector", "sector": "<섹터>", "explanation": "..." }`,
-    `  { "kind": "clear_filter", "explanation": "..." }`,
-    `  { "kind": "recommend_stock", "code": "6자리", "explanation": "..." }`,
-    `  { "kind": "goto_stock", "code": "6자리", "explanation": "..." }`,
-    `  { "kind": "no_action", "explanation": "..." }`,
+    `  { "kind": "filter_sector", "sector": "<섹터>", "explanation": "..." }   // 사용자가 섹터 명시("반도체로 필터")`,
+    `  { "kind": "clear_filter", "explanation": "..." }                       // 사용자가 해제 명시("필터 해제")`,
+    `  { "kind": "goto_stock", "code": "6자리", "explanation": "..." }         // 사용자가 종목 명시 + 페이지 이동 명시("삼성전자 보여줘")`,
+    `  { "kind": "recommend_stock", "code": "6자리", "explanation": "..." }    // 사용자가 종목을 모르는 상태에서 페이지 이동을 명시 위탁("아무 한 종목 보여줘"). 정보성 추천에 사용 X`,
+    `  { "kind": "no_action", "explanation": "..." }                          // 정보 요청 / 모호 / 단순 답변 — 본문만`,
     "",
     `섹터 enum: ${SECTORS.join(" / ")}`,
-    "그 외 섹터·코드 금지. 50종목 universe code만.",
+    "그 외 섹터·코드 금지. 한국 50종 universe code만.",
     "",
     "⚠ 절대 규칙:",
+    "- 본문 1~2 단락 의무. 본문 없이 마커만 emit 금지.",
     "- 마커는 반드시 <<<END:${nonce}>>>로 닫아야 한다. END 마커 누락 시 액션 무시.",
     "- 코드펜스 (\`\`\`json 또는 \`\`\`) 사용 절대 금지. 마커 안은 raw JSON만.",
     "- 마커 안에 단일 JSON 객체. 주석·여러 개 X.",
+    "- 정보 요청('어느 섹터가 강세야?', '거래량 많은 종목')에는 본문만, 마커 생략 또는 no_action.",
 
   ].join("\n");
 }

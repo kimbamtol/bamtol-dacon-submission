@@ -13,10 +13,13 @@ import {
 } from "@/lib/actions/explore-schema";
 import { UNIVERSE, type Sector } from "@/lib/routing/universe";
 
+// 정보성 칩 위주 — 단일 종목 추천 트리거(예: "주목할 종목 추천")는 LLM 자가 발동 신호로
+// 작용해 제외. 사용자가 명시적으로 종목 페이지 이동을 원하면 자연어로 "삼성전자 페이지로
+// 가자" 식으로 입력해 ACTION 발동.
 const SUGGESTIONS = [
   "오르는 섹터는?",
   "반도체 종목만 보여줘",
-  "주목할 종목 추천",
+  "거래량 늘어난 종목은?",
   "필터 해제",
 ];
 
@@ -57,9 +60,9 @@ export function ExploreChatPanel({ selectedSector }: Props) {
       headerLabel="튜터"
       headerMeta=""
       contextKey={`explore-${selectedSector ?? "all"}`}
-      introMessage={`안녕하세요. **종목 탐색 모드**입니다. 50종목 universe를 둘러보고 있어요${
+      introMessage={`안녕하세요. **종목 탐색 모드**입니다. 한국 50종 universe를 둘러보고 있어요${
         selectedSector ? ` (현재 ${selectedSector} 섹터 필터 활성)` : ""
-      }. 섹터 추천·종목 추천·필터 변경을 도와드릴게요.`}
+      }. 섹터별 동향·종목 정보·필터 변경을 도와드릴게요. 종목 페이지로 이동하려면 "삼성전자 페이지로 가자" 식으로 명시해주세요.`}
       contextSwitchMessage={
         selectedSector
           ? `${selectedSector} 섹터 필터로 전환했습니다.`
