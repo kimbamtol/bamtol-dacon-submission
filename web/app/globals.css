@@ -2367,6 +2367,20 @@ main.stock-page {
   border: 1px solid var(--border-subtle);
   color: var(--text-primary);
 }
+/* 시스템 자동 안내 — AI 답변과 구별. 회색 톤 + 들여쓰기 + 작은 글씨로 톤 다운. */
+.chat-msg-system {
+  align-self: stretch;
+  background: transparent;
+  border: 1px dashed var(--border-subtle);
+  color: var(--text-tertiary);
+  font-size: 12px;
+  padding: 6px 10px;
+  font-style: italic;
+}
+.chat-msg-system::before {
+  content: "ⓘ ";
+  font-style: normal;
+}
 .chat-msg-body {
   white-space: pre-wrap;
   word-break: break-word;

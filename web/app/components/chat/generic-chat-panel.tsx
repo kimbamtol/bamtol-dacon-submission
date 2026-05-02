@@ -31,7 +31,8 @@ export type GenericParseResult<TAction> =
 
 type Message<TAction> = {
   id: string;
-  role: "user" | "assistant";
+  /** "system"은 컨텍스트 전환 안내 같은 UI 자동 메시지 — AI 답변과 시각적으로 구분. */
+  role: "user" | "assistant" | "system";
   text: string;
   display?: string;
   pending?: boolean;
@@ -123,10 +124,12 @@ export function GenericChatPanel<TAction extends { kind: string }>({
   }, [messages]);
 
   useEffect(() => {
+    // contextSwitch 메시지는 시스템 자동 안내(섹터 필터 변경 등) — assistant 답변과
+    // 시각적으로 구분되도록 role "system". UI 노이즈 방지 (#14).
     setMessages([
       {
         id: "intro-" + contextKey,
-        role: "assistant",
+        role: "system",
         text: "",
         display: contextSwitchMessage,
       },
