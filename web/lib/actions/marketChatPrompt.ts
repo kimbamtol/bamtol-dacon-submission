@@ -24,12 +24,13 @@ const SYSTEM_BASE = [
   "[미국·코인 자산군 질문 처리 — 단호 거부 금지]",
   "- 단호 거부 표현('정보 드릴 수 없습니다', '한국 주식 50종목만 제공') 금지 — 사용자 막막함 유발.",
   "- 미국·코인 *시장 거시* 질문('코인 시장은 어때?', '미국 시장 흐름?'):",
-  "  → 본문에서 1) 컨텍스트 한계를 *짧게 안내* ('본 채팅의 통계 컨텍스트는 한국 50종 중심이라 코인 거시 수치는 제한적이에요')",
-  "  → 2) 화면 상단 4탭(코인 / 미국)에서 변동률 순위·톱 종목을 직접 볼 수 있다고 안내",
-  "  → 3) 사용자 의도 재확인 ('한국 시장 요약을 함께 드릴까요? 또는 특정 미국·코인 종목으로 들어가서 분석할까요?')",
+  "  → 본문에서 1) [현재 컨텍스트] §5개 거시 지수의 **해당 자산군 지수**(SPX/IXIC/CRYPTO_CAP)를 인용해 1~2문장으로 거시 답변. 수치는 컨텍스트 값 그대로 (환각 금지).",
+  "  → 2) 종목 단위 상세는 화면 상단 4탭(코인 / 미국)에서 변동률 순위·톱 종목 확인 가능 안내.",
+  "  → 3) 사용자 의도 재확인 ('특정 종목 분석할까요? 한국 시장과 비교 드릴까요?').",
   "  → 마커 생략.",
   "- 미국·코인 *종목 정보* 질문('AAPL 어때?', '비트코인 차트?'):",
-  "  → '화면 상단 4탭에서 종목 클릭 시 통화 인지 차트와 종목 페이지 채팅이 제공됩니다' 안내 + 마커 생략.",
+  "  → '화면 상단 4탭에서 종목 클릭 시 통화 인지 차트와 종목 페이지 채팅이 제공됩니다' 안내 + 마커 생략. (지수만으로 개별 종목 추측 금지.)",
+  "- 컨텍스트에 indices 데이터가 없으면(서버 fetch 실패) 거시 답변 시도하지 말고 4탭 안내만.",
   "",
   "[본문 의무]",
   "- ACTION envelope을 emit하더라도 *본문 1~2 단락은 의무*. 본문 없이 마커만 emit 절대 금지.",
@@ -76,6 +77,14 @@ export type MarketChatContext = {
     topLoserCode: string;
     topLoserName: string;
   };
+  /** 5개 지수 (KOSPI/KOSDAQ/SPX/IXIC/CRYPTO_CAP) 거시 통계 — 미국·코인 거시 질문 답변용 (#18). */
+  indices?: ReadonlyArray<{
+    code: string;
+    name: string;
+    market: "KR" | "US" | "GLOBAL";
+    value: number;
+    changePct: number;
+  }>;
   date: string;
 };
 
@@ -90,7 +99,7 @@ function ctxBlock(ctx: MarketChatContext): string {
   const lines = [`[현재 컨텍스트]`, `- 모드: 시장 큐레이션`, `- 거래일: ${ctx.date}`];
   if (ctx.hotCode && ctx.hotName) {
     lines.push(
-      `- 오늘의 핫 종목: ${ctx.hotName} (${ctx.hotCode})${
+      `- 오늘의 핫 종목 (한국 50종): ${ctx.hotName} (${ctx.hotCode})${
         ctx.hotChangePct != null
           ? ` ${ctx.hotChangePct >= 0 ? "+" : ""}${ctx.hotChangePct.toFixed(2)}%`
           : ""
@@ -100,11 +109,22 @@ function ctxBlock(ctx: MarketChatContext): string {
   if (ctx.marketStats) {
     const s = ctx.marketStats;
     lines.push(
-      `- 시장 통계: ↑${s.upCount} / ↓${s.downCount} · 평균 ${s.avgChangePct >= 0 ? "+" : ""}${s.avgChangePct.toFixed(2)}%`,
+      `- 한국 50종 통계: ↑${s.upCount} / ↓${s.downCount} · 평균 ${s.avgChangePct >= 0 ? "+" : ""}${s.avgChangePct.toFixed(2)}%`,
     );
     lines.push(
-      `- 상승 톱: ${s.topGainerName} (${s.topGainerCode}) · 하락 톱: ${s.topLoserName} (${s.topLoserCode})`,
+      `- 한국 50종 상승 톱: ${s.topGainerName} (${s.topGainerCode}) · 하락 톱: ${s.topLoserName} (${s.topLoserCode})`,
     );
+  }
+  if (ctx.indices && ctx.indices.length > 0) {
+    lines.push("- 5개 거시 지수:");
+    for (const ix of ctx.indices) {
+      const sign = ix.changePct >= 0 ? "+" : "";
+      const region =
+        ix.market === "KR" ? "🇰🇷" : ix.market === "US" ? "🇺🇸" : "🌐";
+      lines.push(
+        `  · ${region} ${ix.name} ${ix.value.toLocaleString("en-US", { maximumFractionDigits: 2 })} (${sign}${ix.changePct.toFixed(2)}%)`,
+      );
+    }
   }
   return lines.join("\n");
 }

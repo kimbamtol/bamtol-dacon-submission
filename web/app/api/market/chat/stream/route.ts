@@ -14,6 +14,7 @@ import { parseMarketAction } from "@/lib/actions/market-schema";
 import { makeNonce } from "@/lib/actions/stockChatPrompt";
 import { findByCode, UNIVERSE } from "@/lib/routing/universe";
 import { fetchAllDailyQuotes } from "@/lib/data/db";
+import { getIndices } from "@/lib/data/indices";
 import { findForbidden } from "@/lib/llm/forbiddenPatterns";
 import { streamChatMessages } from "@/lib/llm/streamChatMessages";
 
@@ -40,6 +41,22 @@ async function buildMarketContext(hotCode?: string): Promise<MarketChatContext> 
   let stats: MarketChatContext["marketStats"];
   let hotName: string | undefined;
   let hotChangePct: number | undefined;
+  let indices: MarketChatContext["indices"];
+
+  // 5개 거시 지수 — 미국·코인 거시 질문 답변용 (#18). 실패 시 ctx에서 누락하면
+  // prompt가 "indices 없으면 거시 답변 시도하지 말고 4탭 안내만" 룰로 폴백.
+  try {
+    const list = await getIndices();
+    indices = list.map((ix) => ({
+      code: ix.code,
+      name: ix.name,
+      market: ix.market,
+      value: ix.value,
+      changePct: ix.changePct,
+    }));
+  } catch {
+    // ignore — indices 없는 채로 prompt 진입
+  }
 
   try {
     const map = await fetchAllDailyQuotes();
@@ -91,7 +108,7 @@ async function buildMarketContext(hotCode?: string): Promise<MarketChatContext> 
   } catch {
     // ignore
   }
-  return { hotCode, hotName, hotChangePct, marketStats: stats, date };
+  return { hotCode, hotName, hotChangePct, marketStats: stats, indices, date };
 }
 
 export async function POST(request: NextRequest) {
