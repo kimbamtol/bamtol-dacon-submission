@@ -81,12 +81,13 @@ function genId(): string {
   return Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
 }
 
+// 정보성 칩 + #으로 시작하는 액션 칩 혼합 (#19 # sentinel).
 const SUGGESTIONS = [
   "이 종목 어때?",
-  "RSI 추가해줘",
-  "5분봉으로 보여줘",
-  "보조지표 전체 해제",
-  "MACD랑 BBAND 같이 띄워줘",
+  "섹터 평균 보여줘",
+  "#차트에 RSI 추가",
+  "#5분봉으로",
+  "#보조지표 전체 해제",
 ];
 
 export function ChatPanel({
@@ -326,7 +327,10 @@ export function ChatPanel({
   }
 
   const placeholder = useMemo(
-    () => (streaming ? "응답 받는 중…" : "예: RSI 추가해줘 / 5분봉으로 보여줘"),
+    () =>
+      streaming
+        ? "응답 받는 중…"
+        : "질문은 자연어 / 액션은 # 으로 시작 (예: #차트에 RSI 추가)",
     [streaming],
   );
 

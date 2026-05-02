@@ -66,11 +66,12 @@ function genId(): string {
   return Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
 }
 
+// 정보성 칩 + #으로 시작하는 액션 칩 혼합 (#19 # sentinel).
 const SUGGESTIONS = [
-  "RSI 14 oversold 25로 만들어줘",
-  "스토캐스틱 9/15 추가",
-  "RSI랑 스토캐스틱 AND 결합",
   "이 전략 약점은?",
+  "다른 전략과 비교",
+  "#삼성전자로 바꿔",
+  "#RSI 전략으로 변경",
 ];
 
 export function StrategyChatPanel({
@@ -334,7 +335,9 @@ export function StrategyChatPanel({
 
   const placeholder = useMemo(
     () =>
-      streaming ? "응답 받는 중…" : "예: 이 전략 약점은? / 어떤 종목에 잘 맞아?",
+      streaming
+        ? "응답 받는 중…"
+        : "질문은 자연어 / 액션은 # 으로 시작 (예: #삼성전자로 바꿔)",
     [streaming],
   );
 

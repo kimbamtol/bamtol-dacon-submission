@@ -13,11 +13,12 @@ import {
 } from "@/lib/actions/market-schema";
 import { UNIVERSE } from "@/lib/routing/universe";
 
+// 정보성 칩 + #으로 시작하는 액션 칩 혼합 (#19 # sentinel).
 const SUGGESTIONS = [
   "오늘 시장 어때?",
-  "왜 이 종목이 핫해?",
-  "주목할 만한 종목 추천",
+  "코인 시장은?",
   "섹터 흐름 요약",
+  "#한미반도체 강조",
 ];
 
 type Props = {
@@ -32,7 +33,7 @@ export function MarketChatPanel({ hotCode, hotName, date }: Props) {
 
   const intro = `안녕하세요. **시장 큐레이션 모드**입니다. 오늘(${date})${
     hotName ? ` 핫 종목은 ${hotName}` : ""
-  } 입니다. 시장 흐름·종목 추천·핫 종목 변경 등 무엇이든 물어보세요.`;
+  } 입니다.\n\n**\`#\`로 시작하면 액션** (예: \`#한미반도체 강조\`, \`#삼성전자 페이지\`).\n그 외 자연어는 정보 답변.`;
   const switchMsg = `${date} 시장 컨텍스트${
     hotName ? ` (핫: ${hotName})` : ""
   }로 전환했습니다.`;
@@ -64,7 +65,7 @@ export function MarketChatPanel({ hotCode, hotName, date }: Props) {
       introMessage={intro}
       contextSwitchMessage={switchMsg}
       suggestions={SUGGESTIONS}
-      placeholder="예: 오늘 어떤 종목 봐야 해? / 왜 이 섹터가 강해?"
+      placeholder="질문은 자연어 / 액션은 # 으로 시작 (예: #한미반도체 강조)"
     />
   );
 }

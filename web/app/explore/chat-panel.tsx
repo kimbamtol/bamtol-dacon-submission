@@ -13,14 +13,13 @@ import {
 } from "@/lib/actions/explore-schema";
 import { UNIVERSE, type Sector } from "@/lib/routing/universe";
 
-// 정보성 칩 위주 — 단일 종목 추천 트리거(예: "주목할 종목 추천")는 LLM 자가 발동 신호로
-// 작용해 제외. 사용자가 명시적으로 종목 페이지 이동을 원하면 자연어로 "삼성전자 페이지로
-// 가자" 식으로 입력해 ACTION 발동.
+// 정보성 칩 + #으로 시작하는 액션 칩 혼합 (#19 # sentinel).
+// '#'로 시작하는 칩 클릭 시 ACTION envelope 발동, 그 외는 자연어 답변.
 const SUGGESTIONS = [
   "오르는 섹터는?",
-  "반도체 종목만 보여줘",
   "거래량 늘어난 종목은?",
-  "필터 해제",
+  "#반도체로 필터",
+  "#필터 해제",
 ];
 
 type Props = {
@@ -63,14 +62,14 @@ export function ExploreChatPanel({ selectedSector }: Props) {
       contextKey={`explore-${selectedSector ?? "all"}`}
       introMessage={`안녕하세요. **종목 탐색 모드**입니다. 한국 50종 universe를 둘러보고 있어요${
         selectedSector ? ` (현재 ${selectedSector} 섹터 필터 활성)` : ""
-      }. 섹터별 동향·종목 정보·필터 변경을 도와드릴게요. 종목 페이지로 이동하려면 "삼성전자 페이지로 가자" 식으로 명시해주세요.`}
+      }.\n\n**\`#\`로 시작하면 액션** (예: \`#반도체로 필터\`, \`#삼성전자 페이지\`).\n그 외 자연어는 정보 답변.`}
       contextSwitchMessage={
         selectedSector
           ? `${selectedSector} 섹터 필터로 전환했습니다.`
           : "전체 종목으로 필터를 해제했습니다."
       }
       suggestions={SUGGESTIONS}
-      placeholder="예: 오르는 섹터는? / 반도체 종목 추천"
+      placeholder="질문은 자연어 / 액션은 # 으로 시작 (예: #반도체로 필터)"
     />
   );
 }

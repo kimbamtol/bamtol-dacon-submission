@@ -221,15 +221,15 @@ export function MyDashboardClient() {
           headerLabel="튜터"
           headerMeta=""
           contextKey={chatKey}
-          introMessage={`안녕하세요. **나만의 대시보드 큐레이터**입니다. 현재 ${layout.length}개 위젯을 보고 있어요. 추천·추가·제거·순서 변경 등을 도와드릴게요.`}
+          introMessage={`안녕하세요. **나만의 대시보드 큐레이터**입니다. 현재 ${layout.length}개 위젯을 보고 있어요.\n\n**\`#\`로 시작하면 액션** (예: \`#W3 위젯 추가\`, \`#W6 제거\`).\n그 외 자연어는 정보 답변.`}
           contextSwitchMessage={`보유 위젯 (${layout.length}): ${layout.join(", ") || "없음"}`}
           suggestions={[
             "어떤 위젯이 좋을까?",
-            "워치리스트 위젯 추가",
             "위험 모니터링 강화",
-            "기본 layout으로 복원",
+            "#W3 위젯 추가",
+            "#기본 layout으로 복원",
           ]}
-          placeholder="예: W6 위젯 추가해줘 / 어떤 위젯 빼는 게 좋아?"
+          placeholder="질문은 자연어 / 액션은 # 으로 시작 (예: #W6 위젯 추가)"
         />
       </aside>
     </main>

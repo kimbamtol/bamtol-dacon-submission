@@ -179,15 +179,15 @@ export function WatchlistClient({ quotes, source, date }: Props) {
           headerLabel="튜터"
           headerMeta=""
           contextKey={`watchlist-${codes.join("-")}`}
-          introMessage={`안녕하세요. **워치리스트 큐레이터**입니다. 보유 ${codes.length}종목을 보고 있어요. 추가·제거·종목 추천을 도와드릴게요.`}
+          introMessage={`안녕하세요. **워치리스트 큐레이터**입니다. 보유 ${codes.length}종목을 보고 있어요.\n\n**\`#\`로 시작하면 액션** (예: \`#한미반도체 추가\`, \`#NAVER 제거\`).\n그 외 자연어는 정보 답변.`}
           contextSwitchMessage={`${codes.length}종목 보유 컨텍스트로 전환했습니다.`}
           suggestions={[
-            "추가할 만한 종목 추천",
             "섹터 분산 어때?",
             "비슷한 종목 더",
-            "워치리스트 정리",
+            "#한미반도체 추가",
+            "#전체 비우기",
           ]}
-          placeholder="예: 한미반도체 추가 / 분산 어때?"
+          placeholder="질문은 자연어 / 액션은 # 으로 시작 (예: #삼성전자 추가)"
         />
       </aside>
     </main>
