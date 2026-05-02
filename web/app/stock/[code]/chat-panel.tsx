@@ -16,6 +16,7 @@
 import { stripChatBody as stripActionMarker } from "@/lib/actions/_marker";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
+import ReactMarkdown from "react-markdown";
 import {
   ChatResizeBar,
   ChatResizeBarBottom,
@@ -460,7 +461,12 @@ function ChatMessageView({
     <div className={`chat-msg chat-msg-${message.role}`}>
       <div className="chat-msg-body">
         {message.display ? (
-          message.display
+          // 마크다운 렌더링 (#20). user 메시지는 plain text.
+          message.role === "user" ? (
+            message.display
+          ) : (
+            <ReactMarkdown>{message.display}</ReactMarkdown>
+          )
         ) : message.pending ? (
           <span className="chat-typing">…</span>
         ) : (

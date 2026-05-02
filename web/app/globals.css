@@ -2387,6 +2387,51 @@ main.stock-page {
   font-size: 13px;
   line-height: 1.55;
 }
+/* 마크다운 요소 스타일 (#20). chat 본문의 react-markdown 출력 — 페이지 메인 본문보다 컴팩트. */
+.chat-msg-body p { margin: 0 0 0.5em 0; }
+.chat-msg-body p:last-child { margin-bottom: 0; }
+.chat-msg-body ul,
+.chat-msg-body ol { margin: 0.3em 0 0.5em 0; padding-left: 1.4em; }
+.chat-msg-body li { margin: 0.15em 0; }
+.chat-msg-body strong { font-weight: 600; color: var(--text-primary); }
+.chat-msg-body em { font-style: italic; }
+.chat-msg-body code {
+  background: var(--bg-surface-3, rgba(255, 255, 255, 0.05));
+  padding: 1px 5px;
+  border-radius: 3px;
+  font-size: 0.92em;
+  font-family: var(--font-mono, ui-monospace, monospace);
+}
+.chat-msg-body pre {
+  background: var(--bg-surface-3, rgba(255, 255, 255, 0.05));
+  padding: 8px 10px;
+  border-radius: 4px;
+  overflow-x: auto;
+  margin: 0.4em 0;
+  font-size: 0.92em;
+}
+.chat-msg-body pre code { background: transparent; padding: 0; }
+.chat-msg-body h1,
+.chat-msg-body h2,
+.chat-msg-body h3 { margin: 0.5em 0 0.3em 0; font-weight: 600; }
+.chat-msg-body h1 { font-size: 1.15em; }
+.chat-msg-body h2 { font-size: 1.08em; }
+.chat-msg-body h3 { font-size: 1.02em; }
+.chat-msg-body a {
+  color: var(--accent-link, #6ea8ff);
+  text-decoration: underline;
+}
+.chat-msg-body blockquote {
+  border-left: 3px solid var(--border-subtle);
+  padding-left: 0.7em;
+  margin: 0.4em 0;
+  color: var(--text-secondary);
+}
+.chat-msg-body hr {
+  border: none;
+  border-top: 1px solid var(--border-subtle);
+  margin: 0.6em 0;
+}
 .chat-typing {
   display: inline-block;
   letter-spacing: 0.3em;

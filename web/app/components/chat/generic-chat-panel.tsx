@@ -24,6 +24,7 @@
 import { stripChatBody as stripActionMarker } from "@/lib/actions/_marker";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useChatSize, useChatWidth } from "@/lib/hooks/useChatWidth";
+import ReactMarkdown from "react-markdown";
 
 export type GenericParseResult<TAction> =
   | { ok: true; action: TAction; raw: string }
@@ -538,14 +539,20 @@ function ChatMessageView<TAction extends { kind: string }>({
     <div className={`chat-msg chat-msg-${message.role}`}>
       <div className="chat-msg-body">
         {message.display ? (
-          message.display
+          // 마크다운 렌더링 (#20). react-markdown은 default로 HTML 비활성 → injection 안전.
+          // 사용자 메시지는 plain text 유지(굵게 등 자체 표현 X) — assistant/system만 마크다운.
+          message.role === "user" ? (
+            message.display
+          ) : (
+            <ReactMarkdown>{message.display}</ReactMarkdown>
+          )
         ) : message.pending ? (
           <span className="chat-typing">…</span>
         ) : hasFallback ? (
           <>
             <span className="muted">(본문 없이 액션만 제안 — 아래 카드 확인)</span>
             <br />
-            {fallbackExplanation as string}
+            <ReactMarkdown>{fallbackExplanation as string}</ReactMarkdown>
           </>
         ) : (
           <span className="muted">(빈 응답)</span>
