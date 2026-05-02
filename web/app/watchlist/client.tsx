@@ -167,6 +167,7 @@ export function WatchlistClient({ quotes, source, date }: Props) {
       <aside className="watchlist-chat-area">
         <GenericChatPanel<WatchlistAction>
           apiPath="/api/watchlist/chat/stream"
+          dangerousKinds={["add_watch"]}
           body={{ watchedCodes: codes }}
           parseAction={(text, nonce) =>
             parseWatchlistAction(text, nonce, universeCodes, {

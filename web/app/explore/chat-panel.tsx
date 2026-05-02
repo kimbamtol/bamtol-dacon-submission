@@ -34,6 +34,7 @@ export function ExploreChatPanel({ selectedSector }: Props) {
   return (
     <GenericChatPanel<ExploreAction>
       apiPath="/api/explore/chat/stream"
+      dangerousKinds={["recommend_stock"]}
       body={{ selectedSector }}
       parseAction={(text, nonce) =>
         parseExploreAction(text, nonce, codes, {

@@ -60,6 +60,13 @@ export type GenericChatPanelProps<TAction extends { kind: string }> = {
   applyAction: (a: TAction) => void;
   /** "차트 변경 없음" 류 — 노액션 제외할 kind 이름. 기본 "no_action". */
   noActionKind?: string;
+  /**
+   * 위험 액션 kind — AI가 종목/대상을 자체 선택할 수 있어 자가 발동 위험. 본문이 비면
+   * confirmation 카드에서 [실행] 버튼을 비활성화하고 경고 표시 (#15).
+   * 예: explore의 "recommend_stock", watchlist의 "add_watch", market의 "recommend_stock".
+   * 기본 빈 배열 — 사용자 명시 흐름이 분명한 채널은 본 가드 미적용.
+   */
+  dangerousKinds?: readonly string[];
   headerLabel: string;
   headerMeta: string;
   /** 컨텍스트 식별자 — 변경 시 채팅 reset. */
@@ -97,6 +104,7 @@ export function GenericChatPanel<TAction extends { kind: string }>({
   summarizeAction,
   applyAction,
   noActionKind = "no_action",
+  dangerousKinds = [],
   headerLabel,
   headerMeta,
   contextKey,
@@ -335,6 +343,7 @@ export function GenericChatPanel<TAction extends { kind: string }>({
             message={m}
             summarizeAction={summarizeAction}
             noActionKind={noActionKind}
+            dangerousKinds={dangerousKinds}
             onApply={(a) => applyMessage(m.id, a)}
             onDismiss={() => dismissMessage(m.id)}
           />
@@ -479,12 +488,14 @@ function ChatMessageView<TAction extends { kind: string }>({
   message,
   summarizeAction,
   noActionKind,
+  dangerousKinds,
   onApply,
   onDismiss,
 }: {
   message: Message<TAction>;
   summarizeAction: (a: TAction) => string;
   noActionKind: string;
+  dangerousKinds: readonly string[];
   onApply: (a: TAction) => void;
   onDismiss: () => void;
 }) {
@@ -493,6 +504,13 @@ function ChatMessageView<TAction extends { kind: string }>({
     message.action.ok &&
     message.action.action.kind !== noActionKind &&
     message.applied === "pending";
+  // 본문 비고(LLM이 [본문 의무] 어김) + 위험 kind면 자가 발동 가능성. [실행] 차단(#15).
+  const isDangerousNoBody =
+    showAction &&
+    !message.display &&
+    !message.pending &&
+    message.action!.ok &&
+    dangerousKinds.includes(message.action!.action.kind);
   const errorReason =
     message.action &&
     !message.action.ok &&
@@ -553,10 +571,16 @@ function ChatMessageView<TAction extends { kind: string }>({
           <div className="chat-action-title">
             제안: {summarizeAction(message.action.action)}
           </div>
+          {isDangerousNoBody && (
+            <div className="chat-flag chat-flag-warn">
+              ⚠ 본문 없이 자가 발동 가능성 — AI에 더 구체적으로 요청해 주세요. (실행 비활성)
+            </div>
+          )}
           <div className="chat-action-actions">
             <button
               type="button"
               className="chat-action-btn chat-action-apply"
+              disabled={isDangerousNoBody}
               onClick={() =>
                 onApply((message.action as { ok: true; action: TAction }).action)
               }
