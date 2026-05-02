@@ -136,7 +136,14 @@ export default async function MarketPage({ searchParams }: PageProps) {
         {tab === "crypto" && <SimpleMarketTab bucket="CRYPTO" quotes={allQuotes} title="코인 시장 (4종 PoC)" hotIcon="₿" priceLabel="USD" />}
       </div>
       <aside className="market-chat-area">
-        <MarketChatPanel hotCode={hotCode} hotName={undefined} date={latestDate ?? "—"} />
+        <MarketChatPanel
+          hotCode={hotCode}
+          hotName={undefined}
+          date={latestDate ?? "—"}
+          allowedCodes={Array.from(
+            new Set([...UNIVERSE.map((u) => u.code), ...allQuotes.map((q) => q.code)]),
+          )}
+        />
       </aside>
     </main>
   );

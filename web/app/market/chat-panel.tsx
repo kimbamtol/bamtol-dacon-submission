@@ -25,11 +25,13 @@ type Props = {
   hotCode?: string;
   hotName?: string;
   date: string;
+  /** 표시 universe (KR 50 + US + Crypto). server에서 합쳐 전달 (#22). 없으면 KR만. */
+  allowedCodes?: readonly string[];
 };
 
-export function MarketChatPanel({ hotCode, hotName, date }: Props) {
+export function MarketChatPanel({ hotCode, hotName, date, allowedCodes }: Props) {
   const router = useRouter();
-  const codes = UNIVERSE.map((u) => u.code);
+  const codes = allowedCodes ?? UNIVERSE.map((u) => u.code);
 
   const intro = `안녕하세요. **시장 큐레이션 모드**입니다. 오늘(${date})${
     hotName ? ` 핫 종목은 ${hotName}` : ""

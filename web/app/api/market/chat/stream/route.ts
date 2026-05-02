@@ -15,6 +15,7 @@ import { makeNonce } from "@/lib/actions/stockChatPrompt";
 import { findByCode, UNIVERSE } from "@/lib/routing/universe";
 import { fetchAllDailyQuotes } from "@/lib/data/db";
 import { getIndices } from "@/lib/data/indices";
+import { getAllMarketsQuotes } from "@/lib/data/quotes-by-market";
 import { findForbidden } from "@/lib/llm/forbiddenPatterns";
 import { streamChatMessages } from "@/lib/llm/streamChatMessages";
 
@@ -130,9 +131,21 @@ export async function POST(request: NextRequest) {
   if (!question) return jsonError(400, "question_required");
   if (question.length > MAX_QUESTION_LEN) return jsonError(400, "question_too_long");
 
-  const universeCodes = UNIVERSE.map((u) => u.code);
+  // 표시 universe — KR 50 + US + Crypto 통합. recommend_stock/goto_stock validation에 사용 (#22).
+  // KR universe만 50종목 fixture 보장이라 항상 포함, 나머지는 DB getAllMarketsQuotes 결과.
+  const krCodes = UNIVERSE.map((u) => u.code);
+  let universeCodes: string[] = krCodes;
+  try {
+    const all = await getAllMarketsQuotes();
+    const extra = all
+      .map((q) => q.code)
+      .filter((c) => !krCodes.includes(c));
+    universeCodes = [...krCodes, ...extra];
+  } catch {
+    // DB fetch 실패 — KR만으로 폴백
+  }
   const hotCode =
-    typeof b.hotCode === "string" && universeCodes.includes(b.hotCode)
+    typeof b.hotCode === "string" && krCodes.includes(b.hotCode)
       ? b.hotCode
       : undefined;
 

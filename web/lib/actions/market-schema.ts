@@ -82,9 +82,8 @@ function validate(
   const safeExpl = clip(explanation);
 
   switch (kind) {
-    case "highlight_hot":
-    case "recommend_stock":
-    case "goto_stock": {
+    case "highlight_hot": {
+      // /market?hot=... 은 KR 6자리만 인식 — 미국·코인 hot 강조는 미지원.
       const code = (input as { code?: unknown }).code;
       if (typeof code !== "string" || !/^\d{6}$/.test(code)) {
         return { ok: false, error: "invalid_field", raw };
@@ -92,9 +91,24 @@ function validate(
       if (!allowed.includes(code)) {
         return { ok: false, error: "unknown_code", raw };
       }
-      // 이미 강조된 종목을 또 highlight_hot — 의미 없음.
-      if (kind === "highlight_hot" && opts.currentHotCode === code) {
+      if (opts.currentHotCode === code) {
         return { ok: false, error: "redundant_action", raw };
+      }
+      return {
+        ok: true,
+        action: { kind: "highlight_hot", code, explanation: safeExpl },
+        raw,
+      };
+    }
+    case "recommend_stock":
+    case "goto_stock": {
+      // 멀티마켓 — KR 6자리 또는 알파벳 1~10자 (US ticker / Crypto BTC 등).
+      const code = (input as { code?: unknown }).code;
+      if (typeof code !== "string" || !/^([A-Z0-9]{1,10})$/.test(code)) {
+        return { ok: false, error: "invalid_field", raw };
+      }
+      if (!allowed.includes(code)) {
+        return { ok: false, error: "unknown_code", raw };
       }
       return {
         ok: true,
@@ -136,20 +150,26 @@ export function summarizeMarketAction(a: MarketAction): string {
 export function buildMarketActionGuide(nonce: string): string {
   return [
     "[시장 큐레이션 액션 envelope]",
-    "본문 답변 후 마지막 줄에 정확히 하나의 액션 마커를 출력 (선택).",
     `형식: <<<ACTION:${nonce}>>>{단일 JSON}<<<END:${nonce}>>>`,
-    "JSON 스키마(엄격):",
-    `  { "kind": "highlight_hot", "code": "6자리코드", "explanation": "이유" }   // 오늘의 핫 카드 강조`,
-    `  { "kind": "recommend_stock", "code": "6자리코드", "explanation": "..." }  // 종목 추천 (클릭 시 종목 페이지)`,
-    `  { "kind": "goto_stock", "code": "6자리코드", "explanation": "..." }       // 종목 페이지 즉시 이동`,
+    `  { "kind": "highlight_hot", "code": "6자리", "explanation": "..." }   // 한국 hot 카드 강조 (KR 6자리만)`,
+    `  { "kind": "recommend_stock", "code": "코드", "explanation": "..." } // 종목 추천 — KR 6자리 / US 티커 / Crypto BTC·ETH 등`,
+    `  { "kind": "goto_stock", "code": "코드", "explanation": "..." }      // 종목 페이지 즉시 이동 — 멀티마켓 코드 허용`,
     `  { "kind": "no_action", "explanation": "..." }`,
     "",
-    "엄수: 50종목 universe 외 코드 금지. JSON 외 텍스트 마커 안 금지.",
+    "코드 규칙:",
+    "- KR: 6자리 숫자 (예: 005930 삼성전자)",
+    "- US: 알파벳 티커 (예: AAPL, MSFT, NVDA) — DB stocks 표 참조",
+    "- Crypto: BTC / ETH / SOL / DOGE 등 짧은 알파벳 — DB stocks 표 참조",
+    "- 종목명 alias (LLM이 사용자 입력에서 코드로 변환):",
+    "  · 비트코인/비트 → BTC, 이더리움/이더 → ETH, 솔라나 → SOL, 도지/도지코인 → DOGE",
+    "  · 한국 종목명은 한국 universe list 참조",
+    "  · 미국 종목명은 영문 티커 그대로 사용 (Apple→AAPL, Tesla→TSLA 등 일반 알려진 매핑)",
+    "- highlight_hot은 KR 6자리만 — 미국·코인은 highlight_hot 시도 X (대신 goto_stock).",
     "",
     "⚠ 절대 규칙:",
     "- 마커는 반드시 <<<END:${nonce}>>>로 닫아야 한다. END 마커 누락 시 액션 무시.",
     "- 코드펜스 (\`\`\`json 또는 \`\`\`) 사용 절대 금지. 마커 안은 raw JSON만.",
-    "- 마커 안에 단일 JSON 객체. 주석·여러 개 X.",
+    "- 마커 안에 단일 JSON 객체.",
 
   ].join("\n");
 }

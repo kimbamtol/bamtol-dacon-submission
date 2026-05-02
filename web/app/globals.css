@@ -2384,11 +2384,15 @@ main.stock-page {
   padding: 4px 4px 8px;
   display: flex;
   flex-direction: column;
-  /* 메시지가 적을 때 빈 공간이 위쪽에 형성되고 메시지는 input 가까이 모임 (Slack/Discord 패턴) */
-  justify-content: flex-end;
   gap: 8px;
   font-size: 13px;
   line-height: 1.55;
+}
+/* 메시지가 적을 때 input 가까이 모이게 — 첫 메시지에 margin-top: auto 트릭.
+   justify-content: flex-end는 컨텐츠가 컨테이너를 넘을 때 위쪽 메시지를
+   잘라내며 스크롤이 안 되는 듯 보이는 버그를 만들어 사용 X (#23). */
+.chat-scroll > :first-child {
+  margin-top: auto;
 }
 .chat-msg {
   display: flex;
