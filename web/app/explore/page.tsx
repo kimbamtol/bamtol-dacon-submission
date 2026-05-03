@@ -70,7 +70,7 @@ export default async function ExplorePage({ searchParams }: PageProps) {
       </div>
 
       <aside className="explore-chat-area">
-        <ExploreChatPanel selectedSector={undefined} />
+        <ExploreChatPanel selectedSector={selectedSector} />
       </aside>
     </main>
   );

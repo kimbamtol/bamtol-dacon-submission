@@ -141,10 +141,10 @@ export function StockSearch({
       ) : open && debounced.trim() ? (
         <div className="stock-search-drop empty" ref={dropRef}>
           <div className="stock-search-empty">
-            “{debounced.trim()}” 매칭 종목이 선정 50종목 안에 없습니다.
+            “{debounced.trim()}” 매칭 종목이 한국 50 universe에 없습니다. 미국·코인 종목은 /market 또는 /explore 4탭에서 직접 클릭하세요.
           </div>
-          <a className="stock-search-cta" href="/explore">
-            종목 탐색에서 50종목 둘러보기 →
+          <a className="stock-search-cta" href="/market">
+            /market 4탭(한국·미국·코인) 둘러보기 →
           </a>
         </div>
       ) : null}

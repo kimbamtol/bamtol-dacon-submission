@@ -2428,6 +2428,10 @@ main.stock-page {
   content: "ⓘ ";
   font-style: normal;
 }
+.watchlist-btn-disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
 .chat-msg-body {
   white-space: pre-wrap;
   word-break: break-word;

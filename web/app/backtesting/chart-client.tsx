@@ -24,6 +24,12 @@ import type { Trade, EquityPoint } from "@/lib/backtest/types";
 function fmtKrw(n: number): string {
   return n.toLocaleString("ko-KR", { maximumFractionDigits: 0 });
 }
+function fmtUsd(n: number): string {
+  return n.toLocaleString("en-US", { maximumFractionDigits: 2 });
+}
+function fmtMoney(n: number, currency: "KRW" | "USD"): string {
+  return currency === "USD" ? fmtUsd(n) : fmtKrw(n);
+}
 
 const STRATEGY_COLOR = "#4F58B8";
 const BASELINE_COLOR = "#94a3b8";
@@ -38,6 +44,8 @@ type Props = {
   baselineCurve: EquityPoint[];
   trades: Trade[];
   minHeight?: number;
+  /** 자산군 통화 — tooltip 가격/수수료/세금/손익 표기 분기 (#32). 기본 KRW. */
+  currency?: "KRW" | "USD";
 };
 
 export function BacktestingChart({
@@ -46,6 +54,7 @@ export function BacktestingChart({
   baselineCurve,
   trades,
   minHeight = 380,
+  currency = "KRW",
 }: Props) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const chartRef = useRef<IChartApi | null>(null);
@@ -318,7 +327,7 @@ export function BacktestingChart({
           className="lwc-line-canvas"
           style={{ minHeight }}
         />
-        {hover && <MarkerTooltip hover={hover} />}
+        {hover && <MarkerTooltip hover={hover} currency={currency} />}
       </div>
     </div>
   );
@@ -326,11 +335,15 @@ export function BacktestingChart({
 
 function MarkerTooltip({
   hover,
+  currency,
 }: {
   hover: { trade: Trade; pl: number | null; x: number; y: number };
+  currency: "KRW" | "USD";
 }) {
   const { trade, pl } = hover;
   const isBuy = trade.side === "BUY";
+  const unit = currency === "USD" ? "USD" : "KRW";
+  const qtyUnit = currency === "USD" ? "주" : "주"; // 동일 — 다국어는 추후
   const sign = pl != null ? (pl >= 0 ? "+" : "−") : "";
   const plText = pl != null ? `${sign}${Math.abs(pl).toFixed(2)}%` : null;
   const left = hover.x + 12;
@@ -348,11 +361,11 @@ function MarkerTooltip({
       <div className="marker-tooltip-body">
         <div>
           <span className="dim">수량</span>{" "}
-          <span className="num">{trade.quantity.toLocaleString("ko-KR")}주</span>
+          <span className="num">{trade.quantity.toLocaleString("en-US")}{qtyUnit}</span>
         </div>
         <div>
           <span className="dim">체결가</span>{" "}
-          <span className="num">{fmtKrw(trade.price)} KRW</span>
+          <span className="num">{fmtMoney(trade.price, currency)} {unit}</span>
         </div>
         {!isBuy && plText && (
           <div>
@@ -363,7 +376,7 @@ function MarkerTooltip({
           </div>
         )}
         <div className="dim small">
-          수수료 {fmtKrw(trade.commission)} · 세금 {fmtKrw(trade.tax)}
+          수수료 {fmtMoney(trade.commission, currency)} · 세금 {fmtMoney(trade.tax, currency)}
         </div>
       </div>
     </div>

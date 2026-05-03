@@ -11,7 +11,7 @@ import {
   summarizeExploreAction,
   type ExploreAction,
 } from "@/lib/actions/explore-schema";
-import { UNIVERSE, type Sector } from "@/lib/routing/universe";
+import { UNIVERSE } from "@/lib/routing/universe";
 
 // 정보성 칩 + #으로 시작하는 액션 칩 혼합 (#19 # sentinel).
 // '#'로 시작하는 칩 클릭 시 ACTION envelope 발동, 그 외는 자연어 답변.
@@ -23,7 +23,10 @@ const SUGGESTIONS = [
 ];
 
 type Props = {
-  selectedSector?: Sector;
+  /** /explore 페이지의 현재 섹터 필터 — KR universe sector enum 또는 undefined.
+   * Sector 타입 강제 X — page.tsx의 sp.sector는 string이라 그대로 받고
+   * parseExploreAction 안에서 sector 검증. */
+  selectedSector?: string;
 };
 
 export function ExploreChatPanel({ selectedSector }: Props) {

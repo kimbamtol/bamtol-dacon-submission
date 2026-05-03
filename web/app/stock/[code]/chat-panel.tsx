@@ -266,7 +266,13 @@ export function ChatPanel({
                       fallback: data.fallback,
                       duration_ms: data.duration_ms,
                       applied:
-                        action.ok && action.action.kind === "chart_action"
+                        // #31: chart_action 외 widget_append, analysis_request도 confirmation
+                        // pending. 이전엔 chart_action만 pending이라 widget_append 카드가 UI에
+                        // 안 떴음.
+                        action.ok &&
+                        (action.action.kind === "chart_action" ||
+                          action.action.kind === "widget_append" ||
+                          action.action.kind === "analysis_request")
                           ? "pending"
                           : undefined,
                     }

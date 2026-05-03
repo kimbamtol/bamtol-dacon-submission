@@ -462,6 +462,7 @@ function BacktestingResult({
           equityCurve={strategy.equityCurve}
           baselineCurve={baseline.curve}
           trades={strategy.trades}
+          currency={currency}
         />
       </section>
 
