@@ -227,7 +227,9 @@ export async function POST(request: NextRequest) {
       }
 
       const forbidden = findForbidden(acc);
-      const action = parseStrategyAction(acc, nonce, {
+      // #24: 서버측 # sentinel 검증
+      const sentinelOk = question.startsWith("#");
+      const parsed = parseStrategyAction(acc, nonce, {
         presetKeys,
         codes: universeCodes,
         currentPresetKey: presetKey,
@@ -235,6 +237,7 @@ export async function POST(request: NextRequest) {
         customStrategies,
         customSlotsRemaining,
       });
+      const action = sentinelOk ? parsed : ({ ok: false, error: "no_marker" } as const);
 
       controller.enqueue(
         sse("done", {

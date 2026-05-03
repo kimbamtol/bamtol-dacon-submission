@@ -129,9 +129,13 @@ export async function POST(request: NextRequest) {
         }
       }
       const forbidden = findForbidden(acc);
-      const action = parseExploreAction(acc, nonce, universeCodes, {
+      // #24: 서버측 # sentinel 검증. raw 입력이 #로 시작 안 하면 ACTION 강제 reject
+      // — LLM이 prompt 룰 무시하고 마커 emit해도 client에 전달 안 됨.
+      const sentinelOk = question.startsWith("#");
+      const parsed = parseExploreAction(acc, nonce, universeCodes, {
         currentSector: selectedSector,
       });
+      const action = sentinelOk ? parsed : ({ ok: false, error: "no_marker" } as const);
       controller.enqueue(
         sse("done", {
           body: acc,

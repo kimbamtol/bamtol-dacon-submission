@@ -43,6 +43,7 @@ export function MarketChatPanel({ hotCode, hotName, date, allowedCodes }: Props)
   return (
     <GenericChatPanel<MarketAction>
       apiPath="/api/market/chat/stream"
+      dangerousKinds={["recommend_stock"]}
       body={{ hotCode }}
       parseAction={(text, nonce) =>
         parseMarketAction(text, nonce, codes, { currentHotCode: hotCode })

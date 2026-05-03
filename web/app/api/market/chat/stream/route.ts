@@ -218,9 +218,12 @@ export async function POST(request: NextRequest) {
       }
 
       const forbidden = findForbidden(acc);
-      const action = parseMarketAction(acc, nonce, universeCodes, {
+      // #24: 서버측 # sentinel 검증
+      const sentinelOk = question.startsWith("#");
+      const parsed = parseMarketAction(acc, nonce, universeCodes, {
         currentHotCode: ctx.hotCode,
       });
+      const action = sentinelOk ? parsed : ({ ok: false, error: "no_marker" } as const);
       controller.enqueue(
         sse("done", {
           body: acc,
