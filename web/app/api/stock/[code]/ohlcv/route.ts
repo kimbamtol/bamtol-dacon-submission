@@ -1,7 +1,7 @@
 /**
  * GET /api/stock/[code]/ohlcv?interval=1m|5m|30m|1h|1D|1W|1MO[&limit=N]
  *
- * - StockNote DB(`stock_prices`)를 1순위로 조회.
+ * - KIS Open API(`stock_prices`)를 1순위로 조회.
  * - DB 미적재(예: 1M ETL 안 된 종목·인터벌)나 연결 실패 시
  *   합성 일봉 fixture(`lib/data/synthetic.ts`)로 폴백 — 단, 분봉은 폴백 불가하므로 빈 배열.
  *

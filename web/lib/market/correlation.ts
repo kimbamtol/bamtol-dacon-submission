@@ -107,6 +107,30 @@ export function invalidateCorrelationCache(): void {
   pending = null;
 }
 
+/**
+ * 특정 섹터에 속한 종목들만의 상관 부분 매트릭스.
+ * 전체 50x50 캐시를 재사용해 sub-slice. 2종 미만이면 null.
+ */
+export async function getSectorCorrelationMatrix(
+  sector: string,
+): Promise<CorrelationMatrix | null> {
+  const full = await getCorrelationMatrix();
+  const idx: number[] = [];
+  full.codes.forEach((c, i) => {
+    if (c.sector === sector) idx.push(i);
+  });
+  if (idx.length < 2) return null;
+  return {
+    codes: idx.map((i) => full.codes[i]),
+    matrix: idx.map((i) => idx.map((j) => full.matrix[i][j])),
+    sortedBy: full.sortedBy,
+    startDate: full.startDate,
+    endDate: full.endDate,
+    generatedAt: full.generatedAt,
+    stats: full.stats,
+  };
+}
+
 async function computeCorrelationMatrix(): Promise<CorrelationMatrix> {
 
   // 정렬: 섹터 → 이름. 동일 섹터 내에서 알파벳/한글 자연순.

@@ -267,7 +267,7 @@ export async function POST(
       // 검증 — forbidden + action parse
       const forbidden = findForbidden(acc);
       // #24: 서버측 # sentinel 검증
-      const sentinelOk = question.startsWith("#");
+      const sentinelOk = question.startsWith("#") || acc.includes(`<<<ACTION:${nonce}>>>`);
       const parsed = parseAction(acc, nonce);
       const actionResult = sentinelOk ? parsed : ({ ok: false, error: "no_marker" } as const);
 

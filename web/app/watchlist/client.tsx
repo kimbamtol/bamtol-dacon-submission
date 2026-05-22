@@ -84,14 +84,32 @@ export function WatchlistClient({ quotes, source, date }: Props) {
         </div>
 
         {codes.length === 0 ? (
-          <div className="placeholder-body">
-            <p className="muted">
-              워치리스트가 비어 있습니다. 종목 상세 페이지의 ★ 버튼으로 추가할 수
-              있습니다.
+          <div className="watchlist-empty-body">
+            <h3 className="watchlist-empty-title">워치리스트가 비어 있습니다</h3>
+            <p className="watchlist-empty-desc">
+              관심 종목을 추가해 시세·등락·뉴스 컨텍스트를 한눈에 추적하세요.
             </p>
-            <Link className="placeholder-cta" href="/explore">
-              종목 탐색으로 →
-            </Link>
+            <div className="watchlist-empty-ways">
+              <div className="watchlist-empty-way">
+                <span className="watchlist-empty-way-num">1</span>
+                <div>
+                  <div className="watchlist-empty-way-head">우측 AI 채팅에 자연어로 추가</div>
+                  <code className="watchlist-empty-way-cmd">#삼성전자 추가</code>
+                  <span className="dim"> · </span>
+                  <code className="watchlist-empty-way-cmd">#NAVER 추가</code>
+                </div>
+              </div>
+              <div className="watchlist-empty-way">
+                <span className="watchlist-empty-way-num">2</span>
+                <div>
+                  <div className="watchlist-empty-way-head">종목 페이지에서 ★ 버튼</div>
+                  <Link className="link-underline" href="/explore">종목 탐색</Link>{" "}
+                  <span className="dim">또는</span>{" "}
+                  <Link className="link-underline" href="/market?tab=kr">시장 개요</Link>
+                  <span className="dim">에서 종목 클릭 → 우상단 ★</span>
+                </div>
+              </div>
+            </div>
           </div>
         ) : (
           <div className="watchlist-table">

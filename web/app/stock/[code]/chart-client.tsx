@@ -469,7 +469,7 @@ export function ChartClient({
                 className={`tag ${meta.source === "db" ? "tag-db" : "tag-fixture"}`}
                 title={
                   meta.source === "db"
-                    ? "StockNote DB(stock_prices) — KIS 1년치 적재"
+                    ? "KIS Open API · 1년치 일봉 적재"
                     : "대체 산출 데이터 — 데이터 수집 단계 미적재 인터벌 폴백"
                 }
               >
@@ -551,7 +551,7 @@ export function ChartClient({
         </span>
         <span>·</span>
         <span>
-          데이터: KIS Open API → StockNote DB. 미적재 인터벌은 대체 산출 데이터로 표시.
+          데이터: KIS Open API. 미적재 인터벌은 대체 산출 데이터로 표시.
         </span>
       </div>
     </div>

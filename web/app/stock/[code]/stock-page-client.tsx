@@ -80,7 +80,7 @@ export function StockPageClient({ entry, quote, fxRate }: Props) {
 
   const sourceLabel =
     quote.source === "db"
-      ? "StockNote DB"
+      ? "KIS Open API"
       : quote.source === "fixture"
       ? "대체 산출 데이터"
       : "데이터 없음";

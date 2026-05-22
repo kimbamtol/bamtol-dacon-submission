@@ -104,7 +104,7 @@ export function ChatPanel({
       id: "intro",
       role: "assistant",
       text: "",
-      display: `안녕하세요. ${stockName}(${stockCode}, ${sector}) 컨텍스트로 답합니다. "RSI 추가해줘", "5분봉으로 보여줘" 같이 요청하면 차트가 즉시 변경됩니다(확인 1회 거침).`,
+      display: `안녕하세요. ${stockName}(${stockCode}, ${sector}) 컨텍스트로 답합니다. "RSI 추가해줘", "5분봉으로 보여줘" 같이 요청하면 차트가 즉시 변경됩니다(확인 1회 거침). \`#\` 으로 시작하면 액션(예: \`#섹터 비교 카드\`).\n\n*과거 데이터 기반 분석이며 투자 권유가 아닙니다.*`,
     },
   ]);
   const [input, setInput] = useState("");

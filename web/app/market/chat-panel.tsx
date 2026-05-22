@@ -58,6 +58,9 @@ export function MarketChatPanel({ hotCode, hotName, date, allowedCodes }: Props)
           case "goto_stock":
             router.push(`/stock/${a.code}`);
             break;
+          case "show_sector_corr":
+            router.push(`/market?show_corr=${encodeURIComponent(a.sector)}${hotCode ? `&hot=${hotCode}` : ""}`);
+            break;
           case "no_action":
             break;
         }

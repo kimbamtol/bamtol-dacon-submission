@@ -97,11 +97,12 @@ export function extractTopN(text: string): number | null {
 // ── strategies 추출 (간이) ──────────────────────────────
 /**
  * 백테스트 전략명 매칭. MVP 스코프 — 카탈로그가 없을 때를 대비해
- * 핵심 키워드 매칭으로 시작. StockNote 백테스트 카탈로그 정식 연동은 후속.
+ * 핵심 키워드 매칭으로 시작. 백테스트 카탈로그 정식 연동은 후속.
  */
 const STRATEGY_PATTERNS: Array<{ re: RegExp; id: string }> = [
-  { re: /모멘텀\s*전략|momentum\s*strategy/i, id: "momentum" },
-  { re: /가치\s*전략|value\s*strategy/i, id: "value" },
+  // "모멘텀 전략" 정통 매칭 + 비교 컨텍스트("모멘텀 vs", "모멘텀,") 단독 허용
+  { re: /모멘텀(?:\s*전략|\s+vs\b|\s+대\s|\s*,|\s*\/)|momentum\s*strategy/i, id: "momentum" },
+  { re: /가치(?:\s*전략|\s+vs\b|\s+대\s|\s*,|\s*\/)|value\s*strategy/i, id: "value" },
   { re: /평균\s*회귀|mean\s*reversion/i, id: "mean_reversion" },
   { re: /변동성\s*돌파|volatility\s*breakout/i, id: "vol_breakout" },
   { re: /이동평균\s*교차|골든\s*크로스|moving\s*average\s*cross/i, id: "ma_cross" },

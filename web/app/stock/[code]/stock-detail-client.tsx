@@ -23,16 +23,22 @@ import type { ChatAction, Timeframe } from "@/lib/actions/schema";
 import type { Currency } from "@/lib/data/stock-meta";
 // sector는 KR universe 의 Sector 외에 DB-backed US/Crypto sector 문자열도 받음.
 import { ChatPanel } from "./chat-panel";
+import { AnalysisCard } from "./analysis-card";
 
-/** widget_append sourceId → 사용자 친화 라벨·설명. */
-const SLOT_LABELS: Record<string, { name: string; desc: string }> = {
+/** widget_append sourceId → 사용자 친화 라벨·설명. krOnly=true는 한국 50종 사전 백테스트 한정. */
+const SLOT_LABELS: Record<string, { name: string; desc: string; krOnly?: boolean }> = {
   A4: { name: "섹터 비교", desc: "동일 섹터 종목 평균과 비교한 결과" },
   A5: { name: "종목 순위", desc: "선정 50종목 중 이상치 종목 랭킹" },
   A6: { name: "상관관계", desc: "관련 종목 간 상관계수 히트맵" },
   A7: { name: "변동성·모멘텀", desc: "50종목 변동성-모멘텀 산포도" },
-  A8: { name: "전략 백테스트", desc: "이 종목에 적용한 전략 백테스트 요약" },
+  A8: { name: "전략 백테스트", desc: "이 종목에 적용한 전략 백테스트 요약", krOnly: true },
   W3: { name: "워치리스트 비교", desc: "내 워치리스트 종목과 비교" },
 };
+
+/** 종목 코드가 KR universe(6자리 숫자)인지. US/Crypto는 false. */
+function isKrCode(code: string): boolean {
+  return /^\d{6}$/.test(code);
+}
 
 type SlotCard = {
   id: string;
@@ -181,6 +187,24 @@ export function StockDetailClient({
     setSlotCards((prev) => prev.filter((c) => c.id !== id));
   }, []);
 
+  const addCardById = useCallback((sourceId: string) => {
+    const meta = SLOT_LABELS[sourceId];
+    if (!meta) return;
+    setSlotCards((prev) => {
+      if (prev.some((c) => c.sourceId === sourceId)) return prev;
+      return [
+        ...prev,
+        {
+          id: `slot-${sourceId}-${Date.now()}`,
+          sourceId,
+          name: meta.name,
+          desc: meta.desc,
+          reason: "",
+        },
+      ];
+    });
+  }, []);
+
   return (
     <section className="stock-grid">
       <div className="stock-chart-area">
@@ -217,38 +241,43 @@ export function StockDetailClient({
             </div>
           </div>
           {slotCards.length === 0 ? (
-            <div className="muted slot-empty">
-              우측 AI 채팅에서 <strong>“섹터 평균 보여줘”</strong>,{" "}
-              <strong>“비슷한 종목과 비교”</strong>,{" "}
-              <strong>“상관관계 분석”</strong>처럼 요청하면 이 영역에 분석 카드가
-              추가됩니다.
+            <div className="slot-empty">
+              <div className="muted small">
+                우측 AI 채팅에 <strong>“섹터 평균 보여줘”</strong>,{" "}
+                <strong>“비슷한 종목과 비교”</strong>,{" "}
+                <strong>“상관관계 분석”</strong>처럼 요청하거나, 아래 카드를 직접 추가하세요.
+              </div>
+              <div className="analysis-chips">
+                {(Object.keys(SLOT_LABELS) as string[]).map((sid) => {
+                  const meta = SLOT_LABELS[sid];
+                  const disabled = !!meta.krOnly && !isKrCode(stockCode);
+                  return (
+                    <button
+                      key={sid}
+                      type="button"
+                      className={`analysis-chip${disabled ? " is-disabled" : ""}`}
+                      onClick={() => !disabled && addCardById(sid)}
+                      title={disabled ? `${meta.name} — 한국 50종에만 사전 백테스트가 있어요` : meta.desc}
+                      aria-disabled={disabled}
+                    >
+                      <span className="analysis-chip-id">{sid}</span>
+                      <span className="analysis-chip-name">{meta.name}</span>
+                      {disabled && <span className="analysis-chip-badge">KR only</span>}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
           ) : (
             <div className="slot-cards">
               {slotCards.map((c) => (
-                <div key={c.id} className="slot-card">
-                  <div className="slot-card-head">
-                    <span className="slot-card-name">{c.name}</span>
-                    <button
-                      type="button"
-                      className="slot-card-remove"
-                      onClick={() => removeCard(c.id)}
-                      title="카드 제거"
-                    >
-                      ×
-                    </button>
-                  </div>
-                  <div className="slot-card-desc muted">{c.desc}</div>
-                  {c.reason && (
-                    <div className="slot-card-reason">
-                      <span className="dim">AI 추천 이유</span>{" "}
-                      <span>{c.reason}</span>
-                    </div>
-                  )}
-                  <div className="slot-card-foot dim">
-                    데모 카드 — 실 데이터 연결은 후속 단계
-                  </div>
-                </div>
+                <AnalysisCard
+                  key={c.id}
+                  stockCode={stockCode}
+                  sourceId={c.sourceId}
+                  reason={c.reason}
+                  onRemove={() => removeCard(c.id)}
+                />
               ))}
             </div>
           )}

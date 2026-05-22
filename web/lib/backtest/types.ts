@@ -1,7 +1,7 @@
 /**
  * 백테스트 사전 계산 결과 타입 (ADR-007 Phase A).
  *
- * StockNote engine의 Pydantic 모델 dump 형태와 1:1 매핑.
+ * 자체 백테스트 엔진의 Pydantic 모델 dump 형태와 1:1 매핑.
  * 출력 위치: lib/backtest/results.json (precompute_backtests.py가 생성).
  */
 

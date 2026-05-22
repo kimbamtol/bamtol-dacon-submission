@@ -29,7 +29,9 @@ function clampW(n: number): number {
 }
 function defaultHeight(): number {
   if (typeof window === "undefined") return 480;
-  return Math.round(window.innerHeight * 0.5);
+  // 입력창이 항상 viewport 안에 보이도록 — 헤더(48) + 여백(32) = 80px 제외한 전체 높이 기본값.
+  // 사용자가 resize한 값은 localStorage에 보존되어 우선 적용됨.
+  return Math.max(MIN_H, window.innerHeight - 80);
 }
 function clampH(n: number): number {
   if (!Number.isFinite(n)) return defaultHeight();

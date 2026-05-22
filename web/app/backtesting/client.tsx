@@ -16,8 +16,11 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useCustomStrategies } from "@/lib/strategy-tuning/store";
 import { describeDef } from "@/lib/strategy-tuning/lookup";
+import type { BacktestingChatCtx } from "@/lib/actions/backtestingChatPrompt";
+import type { BacktestingAction } from "@/lib/actions/backtesting-schema";
 import type { BacktestResponse } from "@/lib/backtest/live-types";
 import { BacktestingChart } from "./chart-client";
+import { BacktestingChatPanel } from "./chat-panel";
 
 export type AssetClassOption = {
   id: "korea-equity" | "us-equity" | "fx";
@@ -118,7 +121,12 @@ export function BacktestingClient({ options }: Props) {
   // 첫 렌더 시 single 전략 자동 선택.
   useEffect(() => {
     if (stratId) return;
-    const firstSingle = customs.find((c) => c.def.kind === "single");
+    // 기본 선택 우선순위: 스토캐스틱(매매 신호 활발) → 첫 번째 single 전략.
+    // RSI 14/30처럼 1Y 기간 trades=0 가능성 있는 전략을 첫 화면 결과로 보여주지 않기 위함.
+    const stoch = customs.find(
+      (c) => c.def.kind === "single" && c.def.spec.base === "stochastic",
+    );
+    const firstSingle = stoch ?? customs.find((c) => c.def.kind === "single");
     if (firstSingle) setStratId(firstSingle.id);
   }, [customs, stratId]);
 
@@ -128,6 +136,10 @@ export function BacktestingClient({ options }: Props) {
   const selectedStrat = useMemo(
     () => customs.find((c) => c.id === stratId) ?? null,
     [customs, stratId],
+  );
+  const selectedCode = useMemo(
+    () => codes.find((c) => c.code === code) ?? null,
+    [codes, code],
   );
 
   const canRun =
@@ -186,15 +198,100 @@ export function BacktestingClient({ options }: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedStrat, canRun]);
 
+  const chatCtx: BacktestingChatCtx = useMemo(
+    () => ({
+      assetClass,
+      code,
+      name: selectedCode?.name,
+      strategyId: selectedStrat?.id ?? stratId,
+      strategyName: selectedStrat?.name,
+      strategyParams: selectedStrat?.def,
+      startDate,
+      endDate,
+      initialCapital: capital,
+      currency: currentOption?.currency ?? "KRW",
+      strategyIds: customs.map((c) => c.id),
+      assetClassIds: options.map((o) => o.id),
+      lastResult: result
+        ? {
+            totalReturn: result.strategy.totalReturn,
+            baselineReturn: result.baseline.totalReturn,
+            alphaPp: result.alphaPp,
+            finalCapital: result.strategy.finalCapital,
+            maxDrawdown: result.strategy.maxDrawdown,
+            winRate: result.strategy.winRate,
+            sharpeRatio: result.strategy.sharpeRatio,
+            totalTrades: result.strategy.totalTrades,
+            forceLiquidated: result.forceLiquidated,
+          }
+        : null,
+      recentTrades: result
+        ? result.strategy.trades.slice(-5).map((t) => ({
+            date: t.date,
+            side: t.side,
+            quantity: t.quantity,
+            price: t.price,
+            commission: t.commission,
+            tax: t.tax,
+          }))
+        : [],
+    }),
+    [
+      assetClass,
+      capital,
+      code,
+      currentOption?.currency,
+      customs,
+      endDate,
+      options,
+      result,
+      selectedCode?.name,
+      selectedStrat,
+      startDate,
+      stratId,
+    ],
+  );
+
+  function handleChatAction(action: BacktestingAction) {
+    switch (action.kind) {
+      case "change_strategy":
+        if (customs.some((c) => c.id === action.strategyId)) {
+          setStratId(action.strategyId);
+          hasAutoRun.current = false;
+        }
+        break;
+      case "change_asset_class":
+        if (options.some((o) => o.id === action.id && o.codes.length > 0)) {
+          setAssetClass(action.id as AssetClassOption["id"]);
+        }
+        break;
+      case "change_period":
+        setStartDate(action.start);
+        setEndDate(action.end);
+        hasAutoRun.current = false;
+        break;
+      case "change_capital":
+        setCapital(action.amount);
+        hasAutoRun.current = false;
+        break;
+      case "run_backtest":
+        void run();
+        break;
+      case "no_action":
+        break;
+    }
+  }
+
   return (
-    <main className="backtesting-page">
-      <section className="card backtesting-form-card">
+    <>
+      <div className="backtesting-page">
+        <section className="card backtesting-form-card">
         <div className="card-header">
           <div className="card-title">
             <span className="widget-id">BTL</span>백테스팅 — 라이브
           </div>
           <div className="card-meta strategies-meta">
-            <span className="cached-badge live-badge" title="StockNote engine 실시간 호출">live</span>
+            <span className="cached-badge live-badge" title="백테스트 엔진 실시간 호출">live</span>
             <span>·</span>
             <span>{currentOption?.displayName} · 통화 {currentOption?.currency} · {currentOption?.feeLabel}</span>
           </div>
@@ -329,10 +426,15 @@ export function BacktestingClient({ options }: Props) {
             <strong>데이터 출처</strong> · {currentOption.disclaimer}
           </div>
         )}
-      </section>
+        </section>
 
-      {result && <BacktestingResult result={result} />}
-    </main>
+        {result && <BacktestingResult result={result} />}
+      </div>
+
+      <aside className="backtesting-chat-area">
+        <BacktestingChatPanel ctx={chatCtx} onAction={handleChatAction} />
+      </aside>
+    </>
   );
 }
 
@@ -371,7 +473,8 @@ function BacktestingResult({
             <span className="widget-id">CMP</span>금액 비교 (baseline vs 내 전략)
           </div>
           <div className="card-meta">
-            {stockName} ({code}) · {startDate} ~ {endDate} · 초기 {fmt(initialCapital)} ({currency}) · {barsCount} 거래일 · {assetClassLabel}
+            <span className={`bt-currency-badge bt-currency-${currency.toLowerCase()}`}>{currency}</span>
+            {stockName} ({code}) · {startDate} ~ {endDate} · 초기 {fmt(initialCapital)} · {barsCount} 거래일 · {assetClassLabel}
             {forceLiquidated && (
               <>
                 <span> · </span>
@@ -380,6 +483,9 @@ function BacktestingResult({
                 </span>
               </>
             )}
+          </div>
+          <div className="bt-data-note dim" title="가격은 KIS Open API 원시 데이터(raw)로, 현금 배당 및 주식 분할이 반영되지 않은 종가입니다. 장기 1Y 백테스트의 경우 실제 수익률과 차이가 있을 수 있습니다.">
+            ⚠ 가격은 배당·분할 미조정 raw 종가 기준 <sup className="num dim" style={{ fontSize: 9, marginLeft: 2 }}>?</sup>
           </div>
         </div>
 
@@ -406,6 +512,12 @@ function BacktestingResult({
           <div className="bt-cmp-col bt-cmp-strategy">
             <div className="bt-cmp-head">{strategyName}</div>
             <div className="bt-cmp-sub dim">전략 시그널대로 매수·매도 반복</div>
+            {strategy.totalTrades === 0 && (
+              <div className="bt-no-trades-warning">
+                ⚠ <strong>이 전략이 {startDate} ~ {endDate} 동안 매수·매도 신호를 한 번도 발생시키지 않았어요.</strong>
+                <span className="dim"> 파라미터(임계·기간 등)를 조정하거나 기간을 더 길게/다른 구간으로 바꿔서 다시 실행해보세요.</span>
+              </div>
+            )}
             <div className="bt-cmp-rows">
               <div><span className="dim">거래 건수</span> <span className="num">{strategy.totalTrades}건</span></div>
               <div><span className="dim">승률</span> <span className="num">{strategy.winRate != null ? fmtPct(strategy.winRate, 1) : "—"}</span></div>

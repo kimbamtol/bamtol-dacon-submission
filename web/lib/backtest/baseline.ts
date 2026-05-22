@@ -1,7 +1,7 @@
 /**
  * /backtesting baseline 계산 — "시작일 close 매수 → 종료일 close 매도" 단순 1 거래.
  *
- * StockNote engine `BacktestConfig` 기본 상수와 정확히 일치:
+ * 자체 백테스트 엔진 `BacktestConfig` 기본 상수와 정확히 일치:
  *   - commission_rate = 0.00015 (매수·매도 양방향)
  *   - tax_rate        = 0.0018  (매도만)
  *

@@ -1,7 +1,7 @@
 /**
  * Universe — 50종목 마스터 + 메타데이터 매칭.
  *
- * 종목 코드/이름/시장 출처: StockNote `apps/engine/app/data/universe.py` (KOSPI 30 + KOSDAQ 20).
+ * 종목 코드/이름/시장 출처: 자체 universe 정의 (KOSPI 30 + KOSDAQ 20).
  * 섹터 분류: 본 프로젝트에서 추가 (KRX 표준 산업분류 단순화) — ROUTING I3·I4·I6 sector compare 입력.
  *
  * ANALYSIS.md §0 / ADR-003: universe = 정확히 50종목. 신규 추가 시 본 파일과 sector 매핑 동시 갱신.

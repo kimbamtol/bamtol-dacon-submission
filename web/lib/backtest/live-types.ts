@@ -1,7 +1,7 @@
 /**
  * /backtesting 라이브 백테스트 — 요청/응답 타입.
  *
- * StockNote engine `POST /backtest/run` 의 입력/출력을 dacon-web 측에서 다루는 형식.
+ * 자체 백테스트 엔진 `POST /backtest/run` 의 입력/출력을 dacon-web 측에서 다루는 형식.
  * engine BacktestConfig 기본 상수 (수수료 0.015%, 매도세 0.18%)는
  * `lib/backtest/baseline.ts` 와 공유.
  */

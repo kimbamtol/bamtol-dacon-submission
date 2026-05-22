@@ -21,8 +21,9 @@ import {
 } from "@/lib/actions/my-schema";
 
 const STORAGE_KEY = "dacon:my-dashboard:v1";
-const DEFAULT_LAYOUT: WidgetId[] = ["W0", "W3", "W5"]; // 새 사용자에게 추천 시작점
-const ALL_WIDGET_IDS: WidgetId[] = ["W0", "W1", "W2", "W3", "W4", "W5", "W6"];
+const DEFAULT_LAYOUT: WidgetId[] = ["W0", "W3"]; // 새 사용자에게 추천 시작점
+// W5는 Cycle 11에서 CTA로 강등 + DEFAULT에서 제거. 위젯 추가 메뉴에서도 숨김 (/strategies로 직접 안내).
+const ALL_WIDGET_IDS: WidgetId[] = ["W0", "W1", "W2", "W3", "W4", "W6"];
 
 type LoadState =
   | { kind: "loading" }
@@ -124,17 +125,24 @@ export function MyDashboardClient() {
             {remaining.length === 0 ? (
               <span className="muted">모든 위젯이 추가됨</span>
             ) : (
-              remaining.map((id) => (
-                <button
-                  key={id}
-                  type="button"
-                  className="my-add-btn"
-                  onClick={() => add(id)}
-                  title={WIDGET_REGISTRY[id].description}
-                >
-                  + {id}
-                </button>
-              ))
+              remaining.map((id) => {
+                const meta = WIDGET_REGISTRY[id];
+                // label "W0 · 오늘의 발견"에서 종속명만 추출
+                const shortName = meta.label.split("·").slice(1).join("·").trim() || id;
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    className="my-add-btn"
+                    onClick={() => add(id)}
+                    title={meta.description}
+                  >
+                    <span className="my-add-btn-plus">+</span>
+                    <span className="my-add-btn-id">{id}</span>
+                    <span className="my-add-btn-name">{shortName}</span>
+                  </button>
+                );
+              })
             )}
           </div>
           <div className="my-actions">

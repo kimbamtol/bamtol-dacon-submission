@@ -1,7 +1,7 @@
 /**
  * /strategies — 전략 비교 풀 페이지 (ADR-007 Phase A).
  *
- * StockNote engine으로 사전 계산된 백테스트 결과(`lib/backtest/results.json`)를
+ * 자체 백테스트 엔진으로 사전 계산된 백테스트 결과(`lib/backtest/results.json`)를
  * 노출한다. URL 쿼리(?preset=&code=)로 선택. 라이브 호출은 후속 단계에서.
  */
 
@@ -112,7 +112,7 @@ export default async function StrategiesPage({ searchParams }: PageProps) {
           </div>
         </div>
         <div className="muted">
-          사전 계산 결과 — StockNote 백테스트 엔진(이벤트 드리븐, 한국 시장 룰: ±30%
+          사전 계산 결과 — 자체 백테스트 엔진(이벤트 드리븐, 한국 시장 룰: ±30%
           가격 제한, 호가 단위, 수수료 {fmtPct(summary.commission_rate, 4)}, 세금{" "}
           {fmtPct(summary.tax_rate, 3)})으로 사전 계산. 라이브 백테스트는 후속 단계에서.
           기준선(단순 보유=동일 종목 1주차 매수 후 1년 보유)과 alpha 비교 포함.
@@ -138,11 +138,11 @@ export default async function StrategiesPage({ searchParams }: PageProps) {
           <div className="strategy-rank-row head dim">
             <span>순위</span>
             <span>전략</span>
-            <span style={{ textAlign: "right" }}>평균 샤프</span>
+            <span style={{ textAlign: "right" }} title="Sharpe = (전략 1Y 수익률 − r_f) / 변동성 · r_f = 0% 가정 · 일수익률 기반 σ × √252">평균 샤프<sup className="num dim" style={{ marginLeft: 2, fontSize: 10 }}>?</sup></span>
             <span style={{ textAlign: "right" }}>평균 수익률</span>
             <span style={{ textAlign: "right" }}>평균 MDD</span>
             <span style={{ textAlign: "right" }}>승률</span>
-            <span style={{ textAlign: "right" }}>α (vs B&amp;H)</span>
+            <span style={{ textAlign: "right" }} title="α = 전략 1Y 수익률 − Buy & Hold 1Y 수익률 (단순 보유 기준 초과수익)">α (vs B&amp;H)<sup className="num dim" style={{ marginLeft: 2, fontSize: 10 }}>?</sup></span>
           </div>
           {ranking.map((r, i) => {
             const active = r.key === presetKey;
@@ -387,8 +387,7 @@ function DetailCard({
             <span className="widget-id">MET</span>주요 메트릭
           </div>
           <div className="card-meta">
-            샤프 {fmtNum(m.sharpe_ratio)} · 소수점 2자리 · 출처 StockNote
-            Python/NumPy
+            샤프 {fmtNum(m.sharpe_ratio)} · r_f=0% 가정 · 산출 Python/NumPy
           </div>
         </div>
         <div className="metric-grid">

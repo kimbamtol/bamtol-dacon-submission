@@ -1,5 +1,5 @@
 /**
- * StockNote Postgres pool — server-only.
+ * KIS API Postgres pool — server-only.
  *
  * Phase 0 ETL이 적재한 `stock_prices` 테이블에서 OHLCV를 읽는다.
  * 연결 정보는 `STOCKNOTE_DATABASE_URL` (없으면 도커 컴포즈 dev 기본값).

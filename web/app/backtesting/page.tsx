@@ -2,7 +2,7 @@
  * /backtesting — 라이브 백테스트 (ADR-007 Phase B).
  *
  * 사용자가 만든 커스텀 전략을 임의 종목·기간·자본으로 즉시 테스트한다.
- * StockNote engine `POST /backtest/run` (port 8000, systemd `dacon-engine.service`)
+ * 자체 백테스트 엔진 `POST /backtest/run` (port 8000, systemd `dacon-engine.service`)
  * 호출 결과를 받아 baseline (시작일 close 매수→종료일 close 매도, web 측 계산)과
  * 금액 비교 + 가격+마커 차트 + 자본 곡선으로 표시.
  *
@@ -39,5 +39,9 @@ export default async function BacktestingPage() {
       };
     }),
   );
-  return <BacktestingClient options={options} />;
+  return (
+    <main className="backtesting-page-grid">
+      <BacktestingClient options={options} />
+    </main>
+  );
 }

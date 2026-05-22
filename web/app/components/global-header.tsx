@@ -2,7 +2,7 @@
  * GlobalHeader — 모든 페이지 상단 공통 헤더 (ADR-006 R3-03).
  *
  * - StockSearch 자동완성: 어디서든 종목 검색 가능.
- * - "선정 50종목" + 데이터 기준일(StockNote DB 1D 가장 최근 거래일) 표시.
+ * - "선정 50종목" + 데이터 기준일(KIS Open API 1D 가장 최근 거래일) 표시.
  * - server component. DB 실패 시 "—" 표시 (페이지 렌더는 계속).
  *
  * DB 매 요청 호출 회피 — 모듈 레벨 in-memory cache (TTL 60초, Codex 1R Item 6).

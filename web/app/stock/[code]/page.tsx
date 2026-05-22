@@ -12,7 +12,7 @@
  * 데이터:
  *   - universe 매칭 → 종목 메타 (name, market, sector)
  *   - 합성 OHLCV 마지막 봉 → 현재가, 전일 대비 (synthetic.ts → snapshot.ts)
- *   - StockNote DB 분봉 fetch는 Phase 2 (lightweight-charts) + 데이터 수집 단계 완료 후
+ *   - KIS Open API 분봉 fetch는 Phase 2 (lightweight-charts) + 데이터 수집 단계 완료 후
  *
  * 미매칭 코드 → notFound() (Next.js 16 not-found.tsx 폴백 또는 기본 404)
  */

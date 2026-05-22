@@ -10,6 +10,7 @@
  * W2 만 1W/1M/3M 토글 상태를 가지므로 client component (./w2-heatmap.tsx)로 분리.
  */
 
+import Link from "next/link";
 import { W2SectorHeatmap } from "./w2-heatmap";
 import { W0Findings } from "./w0-findings";
 import { MarketIndexLwc } from "./market-index-lwc";
@@ -193,74 +194,23 @@ function W4VolMomentumScatter() {
 
 // ── W5 ────────────────────────────────────────────────
 function W5StrategyRadar() {
-  // I-7: 만점 기준 안내 추가
   return (
-    <article className="card">
+    <article className="card w5-card">
       <div className="card-header">
         <div className="card-title">
-          <span className="widget-id">W5</span>전략 5축 톱3
+          <span className="widget-id">W5</span>전략 비교
         </div>
-        <div className="card-meta">1Y · percentile rank (외곽=상위 100%)</div>
+        <div className="card-meta">50종 × 10 preset 사전 백테스트</div>
       </div>
-      <svg className="w5-chart" viewBox="0 0 280 180">
-        <g transform="translate(140, 90)">
-          <g stroke="rgba(15,17,23,0.07)" strokeWidth="1" fill="none">
-            <polygon points="0,-72 68,-22 42,58 -42,58 -68,-22" />
-            <polygon points="0,-54 51,-17 32,44 -32,44 -51,-17" />
-            <polygon points="0,-36 34,-11 21,29 -21,29 -34,-11" />
-            <polygon points="0,-18 17,-6 11,15 -11,15 -17,-6" />
-          </g>
-          <g stroke="rgba(15,17,23,0.12)" strokeWidth="1">
-            <line x1="0" y1="0" x2="0" y2="-72" />
-            <line x1="0" y1="0" x2="68" y2="-22" />
-            <line x1="0" y1="0" x2="42" y2="58" />
-            <line x1="0" y1="0" x2="-42" y2="58" />
-            <line x1="0" y1="0" x2="-68" y2="-22" />
-          </g>
-          <polygon
-            points="0,-65 48,-15 32,44 -20,28 -42,-13"
-            fill="#1E9E5E"
-            fillOpacity="0.10"
-            stroke="#1E9E5E"
-            strokeWidth="1.4"
-          />
-          <polygon
-            points="0,-45 27,-9 20,27 -25,34 -34,-11"
-            fill="#4F58B8"
-            fillOpacity="0.10"
-            stroke="#4F58B8"
-            strokeWidth="1.4"
-          />
-          <polygon
-            points="0,-36 21,-7 25,34 -31,43 -34,-11"
-            fill="#B8761A"
-            fillOpacity="0.10"
-            stroke="#B8761A"
-            strokeWidth="1.4"
-          />
-          <text x="0" y="-80" textAnchor="middle" className="axis-label">수익성</text>
-          <text x="76" y="-20" textAnchor="start" className="axis-label">위험관리</text>
-          <text x="48" y="70" textAnchor="middle" className="axis-label">위험조정</text>
-          <text x="-48" y="70" textAnchor="middle" className="axis-label">꾸준함</text>
-          <text x="-76" y="-20" textAnchor="end" className="axis-label">회전율</text>
-        </g>
-      </svg>
-      <div className="radar-legend">
-        <div className="item">
-          <span className="swatch" style={{ background: "#1E9E5E" }}></span>
-          <span className="name">모멘텀60D</span>
-          <span className="meta">샤프 1.42</span>
-        </div>
-        <div className="item">
-          <span className="swatch" style={{ background: "#4F58B8" }}></span>
-          <span className="name">RSI 역추세</span>
-          <span className="meta">샤프 1.08</span>
-        </div>
-        <div className="item">
-          <span className="swatch" style={{ background: "#B8761A" }}></span>
-          <span className="name">저변동성</span>
-          <span className="meta">샤프 0.94</span>
-        </div>
+      <div className="w5-cta-body">
+        <p className="w5-cta-text">
+          RSI · 모멘텀 · 평균회귀 · 볼린저 · 골든크로스 등 <strong>10개 전략</strong>을
+          한국 50종에 대해 미리 백테스트했습니다. 샤프 비율·MDD·α·승률·기준선 alpha
+          비교가 모두 정리되어 있어요.
+        </p>
+        <Link href="/strategies" className="w5-cta-btn">
+          전체 결과 보러가기 →
+        </Link>
       </div>
     </article>
   );

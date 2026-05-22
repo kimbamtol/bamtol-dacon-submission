@@ -19,7 +19,10 @@ const STORAGE_KEY = "dacon:custom-strategies:v1";
 // SEED_KEY 버전: default 조합이 바뀌면 bump (기존 시드 사용자 영향 없음 — existing.length>0면 skip).
 // v1: RSI + 골든크로스 (golden_cross 200 warmup으로 trades 0 위험)
 // v2: RSI + 스토캐스틱 (둘 다 단기, 시연 매매 활발)
-const SEED_KEY = "dacon:custom-strategies:seeded:v2";
+// v4 (Cycle 16 정정): existing이 있어도 누락된 default seed를 추가하는 "merge" 방식.
+// v2 사용자(RSI+스토캐스틱 2개)도 v4 진입 시 골든크로스 등을 합쳐 5개 이상 보유.
+// customKey 기준 duplicate 검사 — 사용자가 직접 만든 동일 spec 전략은 보존.
+const SEED_KEY = "dacon:custom-strategies:seeded:v4";
 
 const listeners = new Set<() => void>();
 
@@ -106,12 +109,13 @@ function seedDefaultsIfNeeded(): void {
   try {
     if (window.localStorage.getItem(SEED_KEY)) return;
     const existing = read();
-    if (existing.length === 0) {
+    // v4 merge: existing이 있어도 누락된 default를 추가. customKey 기준 duplicate skip.
+    {
       const now = Date.now();
       const defaults: CustomStrategy[] = [
         {
-          id: `cs_seed_${now.toString(36)}_rsi`,
-          name: "RSI 과매도 (기본)",
+          id: `cs_seed_${now.toString(36)}_rsi14`,
+          name: "RSI 과매도 (14/30)",
           def: {
             kind: "single",
             spec: {
@@ -122,8 +126,20 @@ function seedDefaultsIfNeeded(): void {
           createdAt: now,
         },
         {
+          id: `cs_seed_${now.toString(36)}_rsi7`,
+          name: "RSI 빠른 진입 (7/25)",
+          def: {
+            kind: "single",
+            spec: {
+              base: "rsi_reversal",
+              params: { rsi_period: 7, oversold: 25 },
+            },
+          },
+          createdAt: now + 1,
+        },
+        {
           id: `cs_seed_${now.toString(36)}_stoch`,
-          name: "스토캐스틱 과매도 (기본)",
+          name: "스토캐스틱 과매도 (14/20)",
           def: {
             kind: "single",
             spec: {
@@ -131,10 +147,41 @@ function seedDefaultsIfNeeded(): void {
               params: { stoch_period: 14, oversold: 20 },
             },
           },
-          createdAt: now + 1,
+          createdAt: now + 2,
+        },
+        {
+          id: `cs_seed_${now.toString(36)}_gc50`,
+          name: "골든크로스 (50/200)",
+          def: {
+            kind: "single",
+            spec: {
+              base: "golden_cross",
+              params: { fast_period: 50, slow_period: 200 },
+            },
+          },
+          createdAt: now + 3,
+        },
+        {
+          id: `cs_seed_${now.toString(36)}_gc20`,
+          name: "골든크로스 빠름 (20/100)",
+          def: {
+            kind: "single",
+            spec: {
+              base: "golden_cross",
+              params: { fast_period: 20, slow_period: 100 },
+            },
+          },
+          createdAt: now + 4,
         },
       ];
-      write(defaults);
+      // existing의 customKey 집합
+      const existingKeys = new Set(existing.map((s) => customKey(s.def)));
+      // 기본 5개 중 existing에 없는 것만 append
+      const toAdd = defaults.filter((d) => !existingKeys.has(customKey(d.def)));
+      if (toAdd.length > 0) {
+        const merged = [...existing, ...toAdd];
+        write(merged);
+      }
     }
     window.localStorage.setItem(SEED_KEY, "1");
   } catch {

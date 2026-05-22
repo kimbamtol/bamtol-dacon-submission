@@ -9,11 +9,13 @@
  */
 
 import { stripFences } from "./_marker";
+import { SECTORS, type Sector } from "@/lib/routing/universe";
 
 export type MarketAction =
   | { kind: "highlight_hot"; code: string; explanation: string }
   | { kind: "recommend_stock"; code: string; explanation: string }
   | { kind: "goto_stock"; code: string; explanation: string }
+  | { kind: "show_sector_corr"; sector: Sector; explanation: string }
   | { kind: "no_action"; explanation: string };
 
 export type MarketParseResult =
@@ -116,6 +118,20 @@ function validate(
         raw,
       };
     }
+    case "show_sector_corr": {
+      const sector = (input as { sector?: unknown }).sector;
+      if (typeof sector !== "string") {
+        return { ok: false, error: "missing_field", raw };
+      }
+      if (!(SECTORS as readonly string[]).includes(sector)) {
+        return { ok: false, error: "invalid_field", raw };
+      }
+      return {
+        ok: true,
+        action: { kind: "show_sector_corr", sector: sector as Sector, explanation: safeExpl },
+        raw,
+      };
+    }
     case "no_action":
       return {
         ok: true,
@@ -142,6 +158,8 @@ export function summarizeMarketAction(a: MarketAction): string {
       return `종목 추천 → ${a.code}`;
     case "goto_stock":
       return `종목 페이지 이동 → ${a.code}`;
+    case "show_sector_corr":
+      return `섹터 상관 히트맵 → ${a.sector}`;
     case "no_action":
       return "변경 없음";
   }
@@ -154,7 +172,10 @@ export function buildMarketActionGuide(nonce: string): string {
     `  { "kind": "highlight_hot", "code": "6자리", "explanation": "..." }   // 한국 hot 카드 강조 (KR 6자리만)`,
     `  { "kind": "recommend_stock", "code": "코드", "explanation": "..." } // 종목 추천 — KR 6자리 / US 티커 / Crypto BTC·ETH 등`,
     `  { "kind": "goto_stock", "code": "코드", "explanation": "..." }      // 종목 페이지 즉시 이동 — 멀티마켓 코드 허용`,
+    `  { "kind": "show_sector_corr", "sector": "섹터명", "explanation": "..." } // 같은 섹터 종목들 상관 히트맵을 페이지에 인라인 렌더 (KR 한국 탭 한정)`,
     `  { "kind": "no_action", "explanation": "..." }`,
+    "",
+    `  허용 섹터: ${(SECTORS as readonly string[]).join(", ")}`,
     "",
     "코드 규칙:",
     "- KR: 6자리 숫자 (예: 005930 삼성전자)",

@@ -38,6 +38,14 @@ const SYSTEM_BASE = [
   "- 이미 보유한 종목을 또 'add_watch'로 추천하지 말 것 (의미 없음).",
   "- 보유 안 한 종목을 'remove_watch'로 추천하지 말 것.",
   "- 단순 답변이면 'no_action' 또는 마커 생략.",
+  "",
+  "[멀티턴 컨텍스트 — 대명사·면책]",
+  "- 사용자 발화에 '그거', '그 종목', '그것', '이거', '그걸로', '그것의', '걔' 같은 대명사가 등장하면, history(직전 어시스턴트 응답)에서 마지막에 언급된 종목코드/종목명을 그 대상으로 해석한다. 직전 응답에 그런 대상이 없으면 사용자에게 구체화를 요청.",
+  "- 사용자 발화에 '수익 나', '오를까', '사도 돼', '사야 돼', '팔까', '내려갈까', '지금 사', '다 팔까' 같은 투자 권고 요청 표현이 포함되면, 본문 마지막에 면책 1줄을 첨부: '※ 과거 데이터 기반 분석이며 투자 권유가 아닙니다. 미래 수익을 보장하지 않습니다.'",
+  "- **면책 반복 압축**: history에서 같은 면책 문장이 이미 발화됐다면 이번 응답에서는 생략 — 봇 같은 반복 회피.",
+  "",
+  "[# 명령 발견성]",
+  "- 워치리스트가 비어있거나 사용자가 '뭐 추가할까', '추천해줘'처럼 모호한 진입 발화를 하면, 응답 마지막에 `#종목명 추가` 문법을 친근하게 1번 노출. 예: `#삼성전자 추가`, `#NAVER 제거`. history 직전 3턴에 이미 안내했으면 생략.",
 ].join("\n");
 
 function sanitize(text: string): string {
@@ -51,8 +59,8 @@ function sanitize(text: string): string {
 }
 
 export type WatchlistChatContext = {
-  /** 사용자 보유 종목 메타. */
-  watched: { code: string; name: string; sector: string }[];
+  /** 사용자 보유 종목 메타 (changePct: null이면 데이터 없음). */
+  watched: { code: string; name: string; sector: string; changePct?: number | null }[];
 };
 
 export type WatchlistChatPromptArgs = {
@@ -63,13 +71,15 @@ export type WatchlistChatPromptArgs = {
 };
 
 function ctxBlock(ctx: WatchlistChatContext): string {
+  const hasQuotes = ctx.watched.some(w => w.changePct != null);
   const lines = [
     `[현재 컨텍스트]`,
     `- 모드: 워치리스트 큐레이션`,
-    `- 보유 ${ctx.watched.length}종목:`,
+    `- 보유 ${ctx.watched.length}종목${hasQuotes ? " (실시간 등락률 포함)" : ""}:`,
   ];
   for (const w of ctx.watched.slice(0, 10)) {
-    lines.push(`  · ${w.name} (${w.code}) — ${w.sector}`);
+    const pct = w.changePct != null ? ` ${w.changePct >= 0 ? "+" : ""}${w.changePct.toFixed(2)}%` : "";
+    lines.push(`  · ${w.name} (${w.code}) — ${w.sector}${pct}`);
   }
   if (ctx.watched.length === 0) {
     lines.push(`  (비어있음)`);
@@ -84,6 +94,11 @@ function ctxBlock(ctx: WatchlistChatContext): string {
       .map(([s, n]) => `${s}(${n})`)
       .join(" · ");
     lines.push(`- 섹터 분포: ${summary}`);
+  }
+  if (hasQuotes) {
+    lines.push(`\n[중요] 위 등락률(%)은 실시간 데이터다. 등락률을 추측하거나 외부 지식으로 보정하지 말 것. 위 수치만 사용하라.`);
+  } else {
+    lines.push(`\n[중요] 실시간 등락률 데이터를 받아오지 못했습니다. 등락률을 추측하거나 단정하지 말 것.`);
   }
   return lines.join("\n");
 }

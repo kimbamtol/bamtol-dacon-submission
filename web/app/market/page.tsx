@@ -13,8 +13,9 @@ import { fetchAllDailyQuotes } from "@/lib/data/db";
 import { findByCode, UNIVERSE } from "@/lib/routing/universe";
 import { getOhlcvSlice } from "@/lib/data/snapshot";
 import { MarketChatPanel } from "./chat-panel";
-import { CorrelationHeatmap } from "./correlation-heatmap";
-import { getCorrelationMatrix } from "@/lib/market/correlation";
+import { SectorCorrelationCard } from "./sector-correlation-card";
+import { SectorPromptCard } from "./sector-prompt-card";
+import { SECTORS, type Sector } from "@/lib/routing/universe";
 import { AnomaliesCard } from "./anomalies-card";
 import { getAnomalies } from "@/lib/market/anomalies";
 import { getIndices } from "@/lib/data/indices";
@@ -105,13 +106,17 @@ async function loadHotStock(preferCode?: string): Promise<HotStock | null> {
 }
 
 type PageProps = {
-  searchParams: Promise<{ hot?: string; tab?: string }>;
+  searchParams: Promise<{ hot?: string; tab?: string; show_corr?: string }>;
 };
 
 export default async function MarketPage({ searchParams }: PageProps) {
   const sp = await searchParams;
   const tab: MarketTab = parseTab(sp.tab);
   const hotCode = sp.hot && /^\d{6}$/.test(sp.hot) ? sp.hot : undefined;
+  const showCorr =
+    sp.show_corr && (SECTORS as readonly string[]).includes(sp.show_corr)
+      ? (sp.show_corr as Sector)
+      : undefined;
 
   // 모든 탭에서 공통으로 필요한 데이터 (헤더의 latest data date용)
   const allQuotes = await getAllMarketsQuotes().catch(() => [] as Quote[]);
@@ -131,7 +136,7 @@ export default async function MarketPage({ searchParams }: PageProps) {
         </div>
 
         {tab === "overview" && <OverviewTab quotes={allQuotes} />}
-        {tab === "kr" && <KoreaTab hotCode={hotCode} />}
+        {tab === "kr" && <KoreaTab hotCode={hotCode} showCorrSector={showCorr} />}
         {tab === "us" && <SimpleMarketTab bucket="US" quotes={allQuotes} title="미국 시장" hotIcon="🇺🇸" priceLabel="USD" />}
         {tab === "crypto" && <SimpleMarketTab bucket="CRYPTO" quotes={allQuotes} title="코인 시장 (4종 PoC)" hotIcon="₿" priceLabel="USD" />}
       </div>
@@ -153,6 +158,23 @@ async function OverviewTab({ quotes }: { quotes: Quote[] }) {
   const indices = await getIndices().catch(() => []);
   return (
     <>
+      <section className="card concept-callout">
+        <div className="concept-callout-body">
+          <span className="concept-callout-tag">Skills 기반 AI 오케스트레이션</span>
+          <h2 className="concept-callout-title">
+            자연어 질문 → AI가 답변에 맞춰 <strong>위젯·분석 카드를 즉시 재조립</strong>
+          </h2>
+          <p className="concept-callout-desc">
+            동일한 50종 데이터를 Skills 묶음(라우팅·분석·시각화·인사이트·디자인)으로 일관되게
+            엮어 Gemma 4가 메뉴 컨텍스트에 맞는 답을 만듭니다. 우측 채팅에서 바로 체험해보세요.
+          </p>
+          <div className="concept-callout-examples">
+            <code>"오늘 강세 섹터"</code>
+            <code>"#섹터상관 반도체"</code>
+            <code>"삼성전자 골든크로스 백테스트"</code>
+          </div>
+        </div>
+      </section>
       <IndicesRow indices={indices} />
       <GainersGrid
         krGainers={topGainers(quotes, "KR", 5)}
@@ -171,10 +193,15 @@ async function OverviewTab({ quotes }: { quotes: Quote[] }) {
   );
 }
 
-async function KoreaTab({ hotCode }: { hotCode?: string }) {
-  const [hot, correlation, anomalies] = await Promise.all([
+async function KoreaTab({
+  hotCode,
+  showCorrSector,
+}: {
+  hotCode?: string;
+  showCorrSector?: Sector;
+}) {
+  const [hot, anomalies] = await Promise.all([
     loadHotStock(hotCode),
-    getCorrelationMatrix().catch(() => null),
     getAnomalies().catch(() => null),
   ]);
   return (
@@ -200,19 +227,11 @@ async function KoreaTab({ hotCode }: { hotCode?: string }) {
         <AnomaliesCard initial={anomalies} />
       </section>
 
-      <section className="card heatmap-card">
-        <div className="card-header">
-          <div className="card-title">
-            <span className="widget-id">COR</span>한국 — 50종목 상관관계 히트맵
-          </div>
-          <div className="card-meta dim">
-            <span>1Y 일수익률 Pearson</span>
-            <span>·</span>
-            <span>섹터순 정렬 · 셀 클릭 → 종목 페이지</span>
-          </div>
-        </div>
-        <CorrelationHeatmap initial={correlation} />
-      </section>
+      {showCorrSector ? (
+        <SectorCorrelationCard sector={showCorrSector} />
+      ) : (
+        <SectorPromptCard />
+      )}
     </>
   );
 }
@@ -328,7 +347,7 @@ function HotStockHero({ hot }: { hot: HotStock }) {
     <section className={`hot-hero hot-hero-${hot.tone}`}>
       <div className="hot-hero-label">
         <span className="hot-hero-tag">오늘의 핫 종목</span>
-        <span className="muted">선정 50종목 톱 · {hot.date} · 출처 {hot.source === "db" ? "StockNote DB" : "대체 산출 데이터"}</span>
+        <span className="muted">선정 50종목 톱 · {hot.date} · 출처 {hot.source === "db" ? "KIS Open API" : "대체 산출 데이터"}</span>
       </div>
       <div className="hot-hero-body">
         <div className="hot-hero-name">

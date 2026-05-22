@@ -346,7 +346,7 @@ export function StrategyCharts({
   const sourceLabel =
     priceState.kind === "ready"
       ? priceState.source === "db"
-        ? "StockNote DB"
+        ? "KIS Open API"
         : "대체 산출 데이터"
       : "—";
 

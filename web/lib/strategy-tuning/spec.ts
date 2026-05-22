@@ -1,7 +1,7 @@
 /**
  * 사용자 정의 전략 — 그리드 스펙 (단일 source of truth).
  *
- * Codex 추천 (옵션 C): 슬라이더는 정해진 후보값에만 스냅. Python StockNote 엔진이
+ * Codex 추천 (옵션 C): 슬라이더는 정해진 후보값에만 스냅. 자체 백테스트 엔진이
  * 후보값 조합을 사전 계산해 grid.json으로 저장. UI는 lookup만.
  *
  * Python 사전계산 스크립트도 동일한 후보값을 사용해야 한다. precompute_grid.py가
@@ -34,8 +34,9 @@ export type BaseStrategySpec = {
 
 /**
  * 사용자 정의 전략 슬롯 최대 개수 — 서비스 자원 제한 안내에 사용.
+ * Cycle 16: 3 → 6 (seed 5개 + 사용자 추가 여유).
  */
-export const MAX_CUSTOM_STRATEGIES = 3;
+export const MAX_CUSTOM_STRATEGIES = 6;
 
 export const STRATEGY_SPECS: Record<BaseStrategyKey, BaseStrategySpec> = {
   rsi_reversal: {

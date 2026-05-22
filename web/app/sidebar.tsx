@@ -93,22 +93,6 @@ const NAV_ITEMS: NavItem[] = [
     ),
   },
   {
-    href: "/findings",
-    label: "발견 로그",
-    disabled: true,
-    icon: (
-      <>
-        <path
-          d="M8 2 L9.2 6.4 L13.6 7.2 L9.6 8.4 L8 13 L6.4 8.4 L2.4 7.2 L6.8 6.4 Z"
-          fill="currentColor"
-          fillOpacity="0.12"
-        />
-        <line x1="13" y1="13" x2="14" y2="14" strokeOpacity="0.5" />
-        <line x1="2" y1="2.5" x2="3" y2="3.5" strokeOpacity="0.5" />
-      </>
-    ),
-  },
-  {
     href: "/my",
     label: "나만의 대시보드",
     icon: (
@@ -172,13 +156,6 @@ export function Sidebar() {
       <div className="nav-section">
         <div className="section-label">watchlist</div>
         <WatchlistMini />
-      </div>
-
-      <div className="nav-section">
-        <div className="section-label">strategies</div>
-        <MiniRow name="모멘텀 60D" val="1.42" tone="pos" mono />
-        <MiniRow name="RSI 역추세" val="1.08" tone="pos" mono />
-        <MiniRow name="저변동성" val="0.94" tone="pos" mono />
       </div>
 
       <div className="sidebar-footer">

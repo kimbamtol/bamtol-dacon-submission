@@ -7,6 +7,7 @@ import { buildWatchlistChatPrompt } from "@/lib/actions/watchlistChatPrompt";
 import { parseWatchlistAction } from "@/lib/actions/watchlist-schema";
 import { makeNonce } from "@/lib/actions/stockChatPrompt";
 import { findByCode, UNIVERSE } from "@/lib/routing/universe";
+import { fetchAllDailyQuotes } from "@/lib/data/db";
 import { findForbidden } from "@/lib/llm/forbiddenPatterns";
 import { streamChatMessages } from "@/lib/llm/streamChatMessages";
 
@@ -88,9 +89,25 @@ export async function POST(request: NextRequest) {
         }))
     : [];
 
+  // T-B1: 실시간 등락률 주입
+  let watchedWithQuotes: { code: string; name: string; sector: string; changePct: number | null }[] = watched.map(w => ({ ...w, changePct: null }));
+  try {
+    const allQuotes = await fetchAllDailyQuotes();
+    watchedWithQuotes = watched.map(w => {
+      const q = allQuotes.get(w.code);
+      if (q && q.prev.close !== 0) {
+        const changePct = ((q.last.close - q.prev.close) / q.prev.close) * 100;
+        return { ...w, changePct: Math.round(changePct * 100) / 100 };
+      }
+      return { ...w, changePct: null };
+    });
+  } catch {
+    // 실패 시 changePct=null 유지
+  }
+
   const nonce = makeNonce();
   const prompt = buildWatchlistChatPrompt({
-    ctx: { watched },
+    ctx: { watched: watchedWithQuotes },
     history,
     question,
     nonce,
@@ -128,7 +145,7 @@ export async function POST(request: NextRequest) {
       }
       const forbidden = findForbidden(acc);
       // #24: 서버측 # sentinel 검증
-      const sentinelOk = question.startsWith("#");
+      const sentinelOk = question.startsWith("#") || acc.includes(`<<<ACTION:${nonce}>>>`);
       const parsed = parseWatchlistAction(acc, nonce, universeCodes, {
         currentWatched: watchedCodes,
       });
