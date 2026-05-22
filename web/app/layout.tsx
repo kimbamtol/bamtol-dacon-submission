@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 import { Sidebar } from "./sidebar";
 import { GlobalHeader } from "./components/global-header";
+import { GuideTour } from "./components/tour/guide-tour";
 
 export const metadata: Metadata = {
   title: "주식하는 밤톨이 — AI 튜터",
@@ -37,6 +38,7 @@ export default function RootLayout({
             {children}
           </div>
         </div>
+        <GuideTour />
       </body>
     </html>
   );

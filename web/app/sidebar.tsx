@@ -27,12 +27,15 @@ type NavItem = {
   disabled?: boolean; // 클릭은 가능하나 "준비 중" 안내 페이지
   /** active 판정에 추가로 매칭할 prefix. */
   matchPrefixes?: readonly string[];
+  /** GuideTour 스포트라이트 타깃 id. */
+  tour?: string;
 };
 
 const NAV_ITEMS: NavItem[] = [
   {
     href: "/explore",
     label: "종목 탐색",
+    tour: "nav-explore",
     matchPrefixes: ["/stock/"],
     icon: (
       <>
@@ -46,6 +49,7 @@ const NAV_ITEMS: NavItem[] = [
   {
     href: "/watchlist",
     label: "워치리스트",
+    tour: "nav-watchlist",
     icon: (
       <>
         <path
@@ -58,6 +62,7 @@ const NAV_ITEMS: NavItem[] = [
   {
     href: "/market",
     label: "시장 개요",
+    tour: "nav-market",
     icon: (
       <>
         <rect x="2" y="2" width="5" height="5" rx="1" />
@@ -70,6 +75,7 @@ const NAV_ITEMS: NavItem[] = [
   {
     href: "/strategies",
     label: "전략 비교",
+    tour: "nav-strategies",
     badge: "10",
     icon: (
       <>
@@ -83,6 +89,7 @@ const NAV_ITEMS: NavItem[] = [
   {
     href: "/backtesting",
     label: "백테스팅",
+    tour: "nav-backtesting",
     badge: "live",
     icon: (
       <>
@@ -95,6 +102,7 @@ const NAV_ITEMS: NavItem[] = [
   {
     href: "/my",
     label: "나만의 대시보드",
+    tour: "nav-my",
     icon: (
       <>
         <rect x="2" y="2" width="12" height="12" rx="1.5" />
@@ -132,6 +140,7 @@ export function Sidebar() {
             <Link
               key={it.href}
               href={it.href}
+              data-tour={it.tour}
               className={`nav-item${active ? " active" : ""}${it.disabled ? " disabled" : ""}`}
             >
               <svg
